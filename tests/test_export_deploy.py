@@ -95,7 +95,38 @@ def test_export_reload_and_physical_rollout(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime, "MotionReference", read_pinned_reference)
     monkeypatch.setattr(scoring, "tracking_metrics", score_pinned_motion)
 
+    policy_path = bundle / "policy.ts"
+    model_path = bundle / "model.mjb"
+    policy_copy = tmp_path / "original-policy.ts"
+    model_copy = tmp_path / "original-model.mjb"
+    original_policy_loader = torch.jit.load
+    original_model_loader = runtime.mujoco.MjModel.from_binary_path
+
+    def replace_path(path):
+        replacement = tmp_path / ("published-" + path.name)
+        replacement.write_bytes(b"next export")
+        replacement.replace(path)
+
+    def load_policy(stream, **kwargs):
+        replace_path(policy_path)
+        return original_policy_loader(stream, **kwargs)
+
+    def load_model(path):
+        assert Path(path) != model_path
+        assert sha256(path) == contract["files"]["model.mjb"]
+        replace_path(model_path)
+        return original_model_loader(path)
+
+    for path, backup in ((policy_path, policy_copy), (model_path, model_copy)):
+        backup.hardlink_to(path)
+    monkeypatch.setattr(torch.jit, "load", load_policy)
+    monkeypatch.setattr(runtime.mujoco.MjModel, "from_binary_path", load_model)
     result = deploy(bundle, motion, tmp_path / "rollout", steps=4)
+    monkeypatch.setattr(torch.jit, "load", original_policy_loader)
+    monkeypatch.setattr(runtime.mujoco.MjModel, "from_binary_path", original_model_loader)
+    for path, backup in ((policy_path, policy_copy), (model_path, model_copy)):
+        assert path.read_bytes() == b"next export"
+        backup.replace(path)
     assert result["status"] == "complete" and result["hardware_deployed"] is False
     assert result["steps"] == 4 and result["contacts"]["physics_substeps"] == 16
     assert result["motion_sha256"] == original_motion_hash != sha256(motion)
@@ -157,7 +188,12 @@ def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monk
         MjModel=SimpleNamespace(from_binary_path=lambda path: model),
     )
     monkeypatch.setattr(runtime, "mujoco", fake_mujoco)
-    monkeypatch.setattr(runtime, "PolicyRunner", lambda bundle: runner)
+
+    def fake_runner(bundle, *, _model_snapshot):
+        _model_snapshot.touch()
+        return runner
+
+    monkeypatch.setattr(runtime, "PolicyRunner", fake_runner)
     monkeypatch.setattr(runtime, "validate_model_contract", lambda model, contract: None)
     monkeypatch.setattr(runtime, "validate_motion", lambda path: {"frames": 20})
     snapshots = []

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from supermimic.artifacts import sha256
+from supermimic.artifacts import sha256, snapshot_file
 from supermimic.deployment.evidence import read_json_evidence
 from supermimic.deployment.reference import MotionReference as MotionReference
 from supermimic.deployment.reference import gravity as gravity
@@ -46,15 +48,22 @@ class ObservationHistory:
 
 
 class PolicyRunner:
-    def __init__(self, bundle: Path):
+    def __init__(self, bundle: Path, *, _model_snapshot: Path | None = None):
         self.contract, self.contract_sha256 = read_json_evidence(bundle / "contract.json")
         c = self.contract
         validate_contract(c)
-        for name in ("policy.ts", "model.mjb"):
-            if sha256(bundle / name) != c["files"][name]:
-                raise ValueError(f"Bundle hash mismatch: {name}")
+        policy = (bundle / "policy.ts").read_bytes()
+        if hashlib.sha256(policy).hexdigest() != c["files"]["policy.ts"]:
+            raise ValueError("Bundle hash mismatch: policy.ts")
+        model_path = bundle / "model.mjb"
+        model_sha256 = c["files"]["model.mjb"]
+        if _model_snapshot is None:
+            if sha256(model_path) != model_sha256:
+                raise ValueError("Bundle hash mismatch: model.mjb")
+        else:
+            snapshot_file(model_path, _model_snapshot, expected_sha256=model_sha256)
         torch.set_num_threads(1)
-        self.actor = torch.jit.load(str(bundle / "policy.ts"), map_location="cpu").eval()
+        self.actor = torch.jit.load(BytesIO(policy), map_location="cpu").eval()
         self.history = ObservationHistory(c["history"])
         self.default_q = np.array(c["default_joint_pos"], dtype=np.float32)
         self.scale = np.array(c["action_scale"], dtype=np.float32)

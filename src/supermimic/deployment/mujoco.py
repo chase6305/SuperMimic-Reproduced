@@ -50,18 +50,20 @@ def _record_contact_row(model, data, floor_geoms, foot_sides, local_force, row):
 def deploy(
     bundle: Path, motion: Path, output: Path, steps: int | None = None, viewer: bool = False
 ) -> dict:
-    runner = PolicyRunner(bundle)
-    c = runner.contract
-    if c["packages"]["mujoco"] != mujoco.__version__:
-        raise ValueError("MJB deployment requires the same MuJoCo version as export")
-    model = mujoco.MjModel.from_binary_path(str(bundle / "model.mjb"))
-    validate_model_contract(model, c)
-    motion = Path(motion)
-    validate_motion(motion)
     existing = output.expanduser().resolve().parent
     while not existing.exists():
         existing = existing.parent
     with TemporaryDirectory(prefix=".supermimic-deploy-", dir=existing) as temporary:
+        pinned_model = Path(temporary) / "model.mjb"
+        runner = PolicyRunner(bundle, _model_snapshot=pinned_model)
+        c = runner.contract
+        if c["packages"]["mujoco"] != mujoco.__version__:
+            raise ValueError("MJB deployment requires the same MuJoCo version as export")
+        model = mujoco.MjModel.from_binary_path(str(pinned_model))
+        pinned_model.unlink()
+        validate_model_contract(model, c)
+        motion = Path(motion)
+        validate_motion(motion)
         pinned_motion = Path(temporary) / motion.name
         motion_sha256 = snapshot_file(motion, pinned_motion)
         return _deploy(runner, model, pinned_motion, motion_sha256, output, steps, viewer)
