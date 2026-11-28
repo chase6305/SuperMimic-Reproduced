@@ -169,7 +169,12 @@ def test_deployment_checks_model_addresses_and_limits_before_allocating_state(
         changed[field][0] = [upper + 10, upper + 11]
     runtime.mujoco.mj_saveModel(model, str(tmp_path / "model.mjb"))
     runner = SimpleNamespace(contract=changed, default_q=[0.0] * 29)
-    monkeypatch.setattr(runtime, "PolicyRunner", lambda bundle: runner)
+
+    def load_policy(bundle, *, _model_snapshot):
+        _model_snapshot.hardlink_to(bundle / "model.mjb")
+        return runner
+
+    monkeypatch.setattr(runtime, "PolicyRunner", load_policy)
     monkeypatch.setattr(runtime, "MotionReference", lambda motion, default_q: None)
 
     def unexpected_state(*args, **kwargs):
