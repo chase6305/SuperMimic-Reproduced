@@ -18,7 +18,7 @@
 | --- | --- |
 | ![G1 舞蹈轨迹中的翻转片段](docs/demos/dance.gif) | ![G1 格斗动作轨迹片段](docs/demos/fight.gif) |
 
-各片段的时间区间、验收范围和再生成命令见 [演示说明](docs/demos/README.md)。
+五段动图合计 2.88 MiB。各片段的时间区间、验收范围和再生成命令见 [演示说明](docs/demos/README.md)。
 
 ## 交付范围与限制
 

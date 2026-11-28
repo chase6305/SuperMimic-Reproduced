@@ -1,5 +1,6 @@
 """Regression coverage for bounded CPU animation output."""
 
+import hashlib
 import json
 import re
 import sys
@@ -130,6 +131,9 @@ def test_readme_demos_match_published_animation_manifest():
             assert image.size == (entry["width"], entry["height"])
             assert image.info["loop"] == 0
             assert image.n_frames == entry["frames"]
+            decoded = hashlib.sha256()
             for frame in range(image.n_frames):
                 image.seek(frame)
                 assert image.info["duration"] == 1000 // entry["fps"]
+                decoded.update(image.convert("RGBA").tobytes())
+            assert decoded.hexdigest() == entry["decoded_rgba_sha256"]

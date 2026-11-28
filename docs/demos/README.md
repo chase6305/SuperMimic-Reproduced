@@ -14,13 +14,13 @@ GIF 来自 Unitree G1 策略在 CPU MuJoCo 中生成的保存轨迹。渲染逐�
 
 ## 渲染验证
 
-GIF 的离屏缓冲按目标画幅分配，阴影贴图上限为 2048 像素。五段 GIF 在 Mesa llvmpipe 下用相同输入重复渲染，两次的时钟、轨迹摘要和 GIF 字节一致。在独立目录使用实际安装的 wheel 部署，行走完成 13,065 步，轨迹字节及评分与原记录一致，重渲染的 GIF 也与 README 逐字节一致。
+GIF 的离屏缓冲按目标画幅分配，阴影贴图上限为 2048 像素。五段 GIF 在 Mesa llvmpipe 下用相同输入重复渲染，两次的时钟、轨迹摘要和 GIF 字节一致。在独立目录使用实际安装的 wheel 部署，行走完成 13,065 步，轨迹字节及评分与原记录一致，重渲染的源 GIF 也与当时的生成记录逐字节一致。
 
-五段 GIF 均为 384 × 288、50 帧、5 秒循环，合计 3.14 MiB。最初五段同轨迹样片从 128 色试制参数切换到当前 64 色编码参数后，体积减少约 32%。MP4 对照的首帧与原实现逐像素一致。另测了 12 秒、25 FPS 的跳跃 GIF，输出 300 帧，采样进程树 RSS 峰值约为 733 MiB。
+五段 GIF 均为 384 × 288、50 帧、5 秒循环。64 色渲染输出合计 3.14 MiB，经无损发布压缩后为 2.88 MiB，减少 8.4%。逐帧核对了解码后的 RGBA 像素、100 毫秒帧时长和无限循环设置。重新渲染并压缩五段后，发布文件逐字节一致。最初的同轨迹样片从 128 色试制参数切换到 64 色编码时，体积减少约 32%。MP4 对照的首帧与原实现逐像素一致。另测了 12 秒、25 FPS 的跳跃 GIF，输出 300 帧，采样进程树 RSS 峰值约为 733 MiB。
 
 对同一段行走轨迹交替渲染三对，5 秒 GIF 的中位用时由 6.70 秒降到 4.67 秒，采样峰值内存中位数由 708 MiB 降到 352 MiB。60 秒、640 × 480、50 FPS 的边界复验生成了 3,000 帧，每帧 20 毫秒，采样峰值内存约 434 MiB。该次渲染用时约 254 秒。使用实际安装的 wheel 再次渲染，3,000 帧的 GIF 文件逐字节一致。
 
-软件渲染复用 RGB 输出缓冲和时间标记的字体。五段 GIF 及首帧图片均与改动前逐字节一致。在三对 50 帧行走渲染中，绘制时间文字的中位用时从 19.5 毫秒降到 11.6 毫秒。
+软件渲染复用 RGB 输出缓冲和时间标记的字体。五段源 GIF 及首帧图片均与该改动前逐字节一致。在三对 50 帧行走渲染中，绘制时间文字的中位用时从 19.5 毫秒降到 11.6 毫秒。
 
 用实际 CLI 验证了相同输出路径的并发请求。已有动画与边车文件保持完整。起点越界或轨迹摘要不匹配时会返回错误并清理临时文件。
 
@@ -32,8 +32,13 @@ GIF 的离屏缓冲按目标画幅分配，阴影贴图上限为 2048 像素。�
 ./supermimic render --bundle runs/opt-7h/walk-final/mixed-compact-tempo-child-075/bundle \
   --trajectory runs/opt-7h/walk-final/mixed-compact-tempo-child-075/deploy/trajectory.npz \
   --start-seconds 245 --seconds 5 --width 384 --fps 10 \
-  --output runs/my-g1-demo/walk.gif
+  --output runs/my-g1-demo/walk-render.gif
+
+gifsicle -O3 -Okeep-empty \
+  --output runs/my-g1-demo/walk.gif runs/my-g1-demo/walk-render.gif
 ```
+
+README 发布文件使用 Gifsicle 1.93 压缩。可直接播放 `walk-render.gif`，或继续压缩以复现发布文件。 [Gifsicle 参数说明](https://www.lcdf.org/gifsicle/man.html)
 
 | 演示 | `--bundle` | `--trajectory` |
 | --- | --- | --- |
@@ -43,6 +48,6 @@ GIF 的离屏缓冲按目标画幅分配，阴影贴图上限为 2048 像素。�
 | 舞蹈 | `exports/g1-tasks-20261117/dance-preview/bundle` | `exports/g1-tasks-20261117/dance-preview/evidence/trajectory.npz` |
 | 格斗 | `exports/g1-tasks-20261117/fight-preview/bundle` | `exports/g1-tasks-20261117/fight-preview/evidence/trajectory.npz` |
 
-[演示指纹](manifest.json)记录渲染参数以及 GIF、轨迹、部署结果、契约和检查点的 SHA-256。
+[演示指纹](manifest.json)记录渲染参数，以及源 GIF、发布 GIF、解码像素、轨迹、部署结果、契约和检查点的 SHA-256。
 
 动作参考来源于 Ubisoft La Forge 的 LAFAN1 动作集及 Unitree 重定向版本。机器人和场景资产来自 Unitree 与固定版本的 mjlab。来源和许可见 [LAFAN1](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)、[Unitree 重定向版](https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset)和[机器人资产许可](../../src/supermimic/licenses/Unitree-BSD-3-Clause.txt)。
