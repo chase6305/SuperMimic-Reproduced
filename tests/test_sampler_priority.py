@@ -52,6 +52,29 @@ def test_priority_mixture_preserves_all_bins_and_expected_mass():
     assert priority_distribution(lib, (), 0) is None
 
 
+
+def test_uniform_sampling_preserves_selected_short_clip():
+    command = MultiClipMotionCommand.__new__(MultiClipMotionCommand)
+    command._env = SimpleNamespace(device="cpu")
+    command.cfg = SimpleNamespace(sampling_mode="uniform")
+    starts = torch.tensor([0, 4, 5])
+    lasts = torch.tensor([3, 4, 6])
+    frame_clip = torch.tensor([0, 0, 0, 0, 1, 2, 2])
+    command.library = SimpleNamespace(
+        num_frames=len(frame_clip),
+        clip_start=starts,
+        frame_clip=frame_clip,
+        last_frame_of=lambda frame: lasts[frame_clip[frame]],
+    )
+    torch.manual_seed(417)
+    drawn = torch.randint(0, len(frame_clip), (64,))
+    torch.manual_seed(417)
+    frames = command._sample_frames(len(drawn))
+
+    assert set(frame_clip[drawn].tolist()) == {0, 1, 2}
+    torch.testing.assert_close(frames, torch.tensor([0, 1, 1, 1, 4, 5, 5])[drawn])
+
+
 def test_priority_windows_reject_invalid_or_wrong_clip_clocks():
     for windows, ratio in [
         ((), 0.25),

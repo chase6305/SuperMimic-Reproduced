@@ -317,7 +317,9 @@ class MultiClipMotionCommand(CommandTerm):
         if cfg.sampling_mode == "uniform":
             # Uniform over frames (long clips get proportionally more starts), leaving >= 2 steps.
             f = torch.randint(0, lib.num_frames, (n,), device=self.device)
-            return torch.minimum(f, lib.last_frame_of(f) - 2).clamp_min(0)
+            return torch.minimum(f, lib.last_frame_of(f) - 2).clamp_min(
+                lib.clip_start[lib.frame_clip[f]]
+            )
         assert cfg.sampling_mode == "return"
         hard = torch.softmax(-cfg.softmax_temp * self.bin_return / cfg.g_max, dim=0)
         self.bin_memory = (1 - cfg.memory_alpha) * self.bin_memory + cfg.memory_alpha * hard
