@@ -1,5 +1,6 @@
 """Small synthetic actor: package, reload, physical rollout and failure provenance."""
 
+import hashlib
 import importlib
 import json
 from dataclasses import asdict
@@ -171,8 +172,19 @@ def test_export_reload_and_physical_rollout(tmp_path, monkeypatch):
         assessment_directory = inputs.model_path.parent
     assert all(not path.exists() for path in assessment_paths)
     assert not assessment_directory.exists()
-    with (bundle / "policy.ts").open("ab") as stream:
-        stream.write(b"changed")
+    original_digest = hashlib.file_digest
+
+    def fingerprint_then_rewrite(source, *args, **kwargs):
+        digest = original_digest(source, *args, **kwargs)
+        assert Path(source.name) == policy_path
+        with policy_path.open("r+b") as stream:
+            stream.write(b"changed")
+        return digest
+
+    with monkeypatch.context() as patch:
+        patch.setattr(hashlib, "file_digest", fingerprint_then_rewrite)
+        with pytest.raises(ValueError, match="policy changed in place"):
+            PolicyRunner(bundle)
     with pytest.raises(ValueError, match="hash mismatch"):
         PolicyRunner(bundle)
 

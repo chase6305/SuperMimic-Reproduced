@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from io import BytesIO
 from pathlib import Path
 
@@ -52,9 +53,17 @@ class PolicyRunner:
         self.contract, self.contract_sha256 = read_json_evidence(bundle / "contract.json")
         c = self.contract
         validate_contract(c)
-        policy = (bundle / "policy.ts").read_bytes()
-        if hashlib.sha256(policy).hexdigest() != c["files"]["policy.ts"]:
-            raise ValueError("Bundle hash mismatch: policy.ts")
+        policy_sha256 = c["files"]["policy.ts"]
+        with (bundle / "policy.ts").open("rb", buffering=0) as source:
+            size = os.fstat(source.fileno()).st_size
+            # Check the archive before allocating its bytes. Read from the
+            # same descriptor and verify the exact bytes passed to TorchScript.
+            if hashlib.file_digest(source, "sha256").hexdigest() != policy_sha256:
+                raise ValueError("Bundle hash mismatch: policy.ts")
+            source.seek(0)
+            policy = source.read(size)
+            if hashlib.sha256(policy).hexdigest() != policy_sha256:
+                raise ValueError("Bundle policy changed in place during loading")
         model_path = bundle / "model.mjb"
         model_sha256 = c["files"]["model.mjb"]
         if _model_snapshot is None:
