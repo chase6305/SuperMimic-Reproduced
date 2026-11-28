@@ -33,17 +33,18 @@ class MotionReference:
     def __init__(self, path: Path, default_q: np.ndarray):
         with open_motion(path) as (data, info):
             self.info = info
-            self.body_names = data["body_names"].tolist()
+            self.body_names = info["body_names"].copy()
             root = self.body_names.index("pelvis")
-            self.q = data["joint_pos"].copy()
-            self.qd = data["joint_vel"].copy()
-            self.root_pos = data["body_pos_w"][:, root].copy()
-            self.root_quat = data["body_quat_w"][:, root].copy()
+            anchor = self.body_names.index("torso_link")
+            self.q = np.ascontiguousarray(data["joint_pos"])
+            self.qd = np.ascontiguousarray(data["joint_vel"])
+            bodies = [root, anchor]
+            positions = data["body_pos_w"][:, bodies].swapaxes(0, 1)
+            quaternions = data["body_quat_w"][:, bodies].swapaxes(0, 1)
+            self.root_pos, self.anchor_pos = map(np.ascontiguousarray, positions)
+            self.root_quat, self.anchor_quat = map(np.ascontiguousarray, quaternions)
             self.root_lin = data["body_lin_vel_w"][:, root].copy()
             self.root_ang = data["body_ang_vel_w"][:, root].copy()
-            anchor = self.body_names.index("torso_link")
-            self.anchor_pos = data["body_pos_w"][:, anchor].copy()
-            self.anchor_quat = data["body_quat_w"][:, anchor].copy()
         self.frames = len(self.q)
         r = rotation(self.root_quat)
         # Same yaw extraction as yaw_quat: preserve heading, discard pitch/roll.
