@@ -52,13 +52,24 @@ class WorldModelTrainer:
         ] * self.cfg.one_step_batches_per_update
         # Minibatch updates leave the replay rows and pointers fixed.
         masks = None if window_mask is None else {self.cfg.window: window_mask}
+        prepared_window = None
+        starts = None
         for window, prefix in specs:
             if masks is None:
                 w = buffer.sample_windows(self.cfg.batch_size, window)
             else:
                 if window not in masks:
                     masks[window] = buffer.window_mask(window)
-                w = buffer.sample_windows(self.cfg.batch_size, window, mask=masks[window])
+                mask = masks[window]
+                if mask.dtype == torch.bool and mask.device.type == "cuda":
+                    if prepared_window != window:
+                        # Release the previous horizon's indices before allocating new ones.
+                        starts = None
+                        starts = mask.reshape(-1).nonzero(as_tuple=True)[0]
+                        prepared_window = window
+                    w = buffer.sample_indexed_windows(self.cfg.batch_size, window, starts)
+                else:
+                    w = buffer.sample_windows(self.cfg.batch_size, window, mask=mask)
             loss, m = self.loss_on(w)
             if not torch.isfinite(loss):
                 raise FloatingPointError("Non-finite world-model loss")

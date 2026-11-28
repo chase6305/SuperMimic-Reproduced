@@ -133,9 +133,21 @@ class ReplayBuffer:
         if mask is None:
             mask = self.window_mask(k)
         e, t = self._sample_from_mask(mask, n)
+        return self._window_batch(e, t, k)
+
+    @torch.no_grad()
+    def sample_indexed_windows(self, n: int, k: int, starts: torch.Tensor) -> WindowBatch:
+        """Sample uniformly from precomputed flat starts for the current replay rows."""
+        count = starts.numel()
+        if count == 0:
+            raise RuntimeError("replay buffer has no sampleable rows yet")
+        chosen = starts[torch.randint(count, (n,), device=starts.device)]
+        return self._window_batch(chosen // self.T, chosen % self.T, k)
+
+    def _window_batch(self, e: torch.Tensor, t: torch.Tensor, k: int) -> WindowBatch:
         offs = torch.arange(k + 1, device=self.device)
         tt = (t[None, :] + offs[:, None]) % self.T  # (k+1, n)
-        ee = e[None, :].expand(k + 1, n)
+        ee = e[None, :].expand_as(tt)
         return WindowBatch(
             states=self.s[ee, tt],
             a_exec=self.a_exec[ee[:-1], tt[:-1]],
