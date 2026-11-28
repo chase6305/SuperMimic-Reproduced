@@ -16,6 +16,22 @@ from supermimic.world_model.heads import AnalyticHeads
 from supermimic.world_model.reference import ReferenceFrame
 
 
+def _scoring_batches(states: np.ndarray, count: int, heads: AnalyticHeads):
+    # Amortize FK calls while keeping the metric reductions in their original order.
+    score_rows = 128
+    fk_rows = score_rows * 8
+    for block_start in range(0, count, fk_rows):
+        block_end = min(block_start + fk_rows, count)
+        block = torch.tensor(states[block_start + 1 : block_end + 1], dtype=torch.float32)
+        bodies = heads.robot_bodies(block)
+        for start in range(0, len(block), score_rows):
+            stop = min(start + score_rows, len(block))
+            rows = slice(start, stop)
+            yield block_start + start, block_start + stop, block[rows], {
+                name: value[rows] for name, value in bodies.items()
+            }
+
+
 @torch.inference_mode()
 def tracking_metrics(
     states: np.ndarray, actions: np.ndarray, frames: np.ndarray, motion: Path, contract: dict
@@ -53,10 +69,8 @@ def tracking_metrics(
     n = len(actions)
     body_errors = np.empty((n, len(TRACKED_BODIES)), dtype=np.float32)
     previous_actions = np.concatenate([np.zeros((1, 29), dtype=np.float32), actions[:-1]])
-    for begin in range(0, n, 128):
-        end = min(begin + 128, n)
+    for begin, end, current, bodies in _scoring_batches(states, n, heads):
         indices = frames[begin:end]
-        current = torch.tensor(states[begin + 1 : end + 1], dtype=torch.float32)
         action = torch.tensor(actions[begin:end])
         previous = torch.tensor(previous_actions[begin:end])
         ref = ReferenceFrame(
@@ -67,7 +81,6 @@ def tracking_metrics(
             torch.tensor(reference["body_pos_w"][indices, root_index], dtype=torch.float32),
             torch.tensor(reference["body_quat_w"][indices, root_index], dtype=torch.float32),
         )
-        bodies = heads.robot_bodies(current)
         per_body = torch.from_numpy(body_errors[begin:end])
         terms = heads.reward(current, action, previous, ref, bodies, body_position_error_out=per_body)
         body_sq += float(per_body.sum())
