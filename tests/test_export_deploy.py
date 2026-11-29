@@ -450,6 +450,45 @@ def test_native_anchor_goal_uses_torso_coordinates(tmp_path):
             np.testing.assert_allclose(goal, expected, atol=1e-7, rtol=2e-7)
 
 
+def test_native_archive_write_failure_leaves_a_failed_record_without_partial_npz(
+    tmp_path, monkeypatch
+):
+    from supermimic.deployment.contract import build_model_and_contract
+
+    model, contract = build_model_and_contract(history=3, future_frames=2, anchor_obs=False)
+    contract["checkpoint_sha256"] = "0" * 64
+    motion = tmp_path / "reference.npz"
+    make_motion(motion)
+    default_q = np.asarray(contract["default_joint_pos"], dtype=np.float32)
+    action = np.zeros(29, dtype=np.float32)
+    runner = SimpleNamespace(
+        contract=contract,
+        contract_sha256="0" * 64,
+        default_q=default_q,
+        _act_with_gravity=lambda *args: (action, default_q),
+    )
+    output = tmp_path / "rollout"
+
+    def fail_during_save(path, **arrays):
+        assert arrays["states"].shape == (3, 71)
+        assert path.parent != output
+        path.write_bytes(b"partial trajectory")
+        assert not (output / "trajectory.npz").exists()
+        raise OSError("archive write interrupted")
+
+    monkeypatch.setattr(runtime.np, "savez", fail_during_save)
+    with pytest.raises(OSError, match="archive write interrupted"):
+        runtime._deploy(runner, model, motion, sha256(motion), output, 2, False)
+
+    assert {path.name for path in output.iterdir()} == {"result.json", "progress.json"}
+    result = json.loads((output / "result.json").read_text())
+    progress = json.loads((output / "progress.json").read_text())
+    assert result["status"] == progress["status"] == "failed"
+    assert result["steps"] == progress["steps"] == 2
+    assert result["trajectory_save_error"] == "OSError: archive write interrupted"
+    assert "trajectory_sha256" not in result
+
+
 def test_recording_budget_uses_model_decimation_before_allocation(tmp_path, monkeypatch):
     torch.set_num_threads(1)
     cfg = PolicyCfg(encoder_hidden=(8,), decoder_hidden=(8,))

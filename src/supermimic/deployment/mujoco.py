@@ -344,29 +344,38 @@ def _deploy(
         record.update(status="failed", error=f"{type(error).__name__}: {error}", steps=actual_steps)
         raise
     finally:
-        np.savez(
-            output / "trajectory.npz",
-            states=states[: actual_steps + 1],
-            actions=actions[:actual_steps],
-            reference_frame=frames[:actual_steps],
-            control_dt=np.array(c["control_dt"]),
-            joint_names=np.array(c["joint_names"]),
-            physical_contacts=contacts[:contact_steps],
-            physical_contact_columns=np.array(PHYSICAL_CONTACT_COLUMNS),
-        )
-        record.update(
-            elapsed_s=time.monotonic() - started,
-            trajectory_sha256=sha256(output / "trajectory.npz"),
-        )
-        write_json(output / "result.json", record)
-        write_json(
-            output / "progress.json",
-            {
-                "status": record["status"],
-                "steps": actual_steps,
-                "requested_steps": requested,
-                "simulated_seconds": actual_steps * c["control_dt"],
-                "failure": record.get("failure"),
-                "elapsed_s": record["elapsed_s"],
-            },
-        )
+        try:
+            with TemporaryDirectory(prefix=".trajectory-", dir=output) as temporary:
+                staged = Path(temporary) / "trajectory.npz"
+                np.savez(
+                    staged,
+                    states=states[: actual_steps + 1],
+                    actions=actions[:actual_steps],
+                    reference_frame=frames[:actual_steps],
+                    control_dt=np.array(c["control_dt"]),
+                    joint_names=np.array(c["joint_names"]),
+                    physical_contacts=contacts[:contact_steps],
+                    physical_contact_columns=np.array(PHYSICAL_CONTACT_COLUMNS),
+                )
+                digest = sha256(staged)
+                staged.replace(output / "trajectory.npz")
+                record["trajectory_sha256"] = digest
+        except BaseException as error:  # record failed output writes even after successful simulation
+            detail = f"{type(error).__name__}: {error}"
+            record.update(status="failed", steps=actual_steps, trajectory_save_error=detail)
+            record.setdefault("error", detail)
+            raise
+        finally:
+            record["elapsed_s"] = time.monotonic() - started
+            write_json(output / "result.json", record)
+            write_json(
+                output / "progress.json",
+                {
+                    "status": record["status"],
+                    "steps": actual_steps,
+                    "requested_steps": requested,
+                    "simulated_seconds": actual_steps * c["control_dt"],
+                    "failure": record.get("failure"),
+                    "elapsed_s": record["elapsed_s"],
+                },
+            )
