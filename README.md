@@ -14,11 +14,11 @@
 
 舞蹈与格斗为尚未通过严格技能验收的实验预览。
 
-| 舞蹈预览 | 格斗预览 |
-| --- | --- |
-| ![G1 舞蹈轨迹中的翻转片段](docs/demos/dance.gif) | ![G1 格斗动作轨迹片段](docs/demos/fight.gif) |
+| 固定姿态扰动恢复 | 舞蹈预览 | 格斗预览 |
+| --- | --- | --- |
+| ![G1 在带初始偏移和速度的仿真复位后恢复固定姿态](docs/demos/stand-recovery.gif) | ![G1 舞蹈轨迹中的翻转片段](docs/demos/dance.gif) | ![G1 格斗动作轨迹片段](docs/demos/fight.gif) |
 
-五段动图合计 2.88 MiB。各片段的时间区间、验收范围和再生成命令见 [演示说明](docs/demos/README.md)。
+六段动图合计 3.40 MiB。各片段的时间区间、验收范围和再生成命令见 [演示说明](docs/demos/README.md)。
 
 ## 交付范围与限制
 

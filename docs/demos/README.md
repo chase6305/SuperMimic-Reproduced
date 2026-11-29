@@ -7,16 +7,23 @@ GIF 来自 Unitree G1 策略在 CPU MuJoCo 中生成的保存轨迹。渲染逐�
 | [行走](walk.gif) | 245–250 | 优化模型执行完整 261.30 秒参考，平面 RMSE 为 0.19607 m。[行走优化报告](WALK_OPTIMIZATION.md) |
 | [跳跃](jump.gif) | 6–11 | 原跳跃参考的首 120 秒作为单独任务，通过全部 23 项检查。[120 秒验收证据](https://github.com/chase6305/SuperMimic-Reproduced/blob/44e8c2ff97c86bf7d3fc4fe5e5247a807692e8d9/docs/tasks/jump120-20261117.json) |
 | [固定姿态保持](stand.gif) | 594–599 | 复位扰动训练版在默认初始化下完成 600 秒复验，平面 RMSE 为 0.00411 m。[600 秒验收证据](https://github.com/chase6305/SuperMimic-Reproduced/blob/44e8c2ff97c86bf7d3fc4fe5e5247a807692e8d9/docs/tasks/static-reset-600s-20261117c.json) |
+| [固定姿态扰动恢复](stand-recovery.gif) | 0–5 | 第 8 组独立扰动的开头，初始状态含平移、转角和水平速度。该组最后 5 秒的平面 RMSE 从 0.201 m 降到 0.081 m。[评测记录](manifest.json) |
 | [舞蹈预览](dance.gif) | 105–110 | 131.46 秒完整参考的翻转片段，严格技能验收未通过。[任务证据](https://github.com/chase6305/SuperMimic-Reproduced/blob/44e8c2ff97c86bf7d3fc4fe5e5247a807692e8d9/docs/tasks/readiness-baseline.json) |
 | [格斗预览](fight.gif) | 20–25 | 244.86 秒完整参考的片段，严格技能验收未通过。[任务证据](https://github.com/chase6305/SuperMimic-Reproduced/blob/44e8c2ff97c86bf7d3fc4fe5e5247a807692e8d9/docs/tasks/readiness-baseline.json) |
 
 完整 244.42 秒跳跃参考要求 12,221 步和至少 80% 的腾空时间精度。一版跑完全段并通过其余检查，腾空精度为 71.28%。另一版跑完全段后达到 72.93%，最差 1 秒末端位置 RMSE 为 0.340 m，限值为 0.25 m。表中的验收和动画使用独立的首 120 秒任务。
 
+## 固定姿态扰动恢复
+
+恢复策略共享原策略的编码器和解码器主干。投影重力、角速度或平面锚点误差超过标准初始化的观测范围时，平滑混入续训的末层动作。标准初始化下复跑 600 秒，30,000 步轨迹与原策略逐字节一致。
+
+在 12 组事先锁定的独立扰动中，两种策略均完成 30 秒，非足部地面受力子步均为零。恢复策略最后 5 秒的平面 RMSE 中位数从 0.140 m 降到 0.095 m，最差值从 0.201 m 降到 0.170 m。7 组误差下降，5 组误差上升。使用导出脚本重建后，12 组开发扰动、12 组独立扰动及标准初始化共 25 条轨迹和评分与原结果一致。[完整指纹和逐组结果](manifest.json)
+
 ## 渲染验证
 
 GIF 的离屏缓冲按目标画幅分配，阴影贴图上限为 2048 像素。五段 GIF 在 Mesa llvmpipe 下用相同输入重复渲染，两次的时钟、轨迹摘要和 GIF 字节一致。在独立目录使用实际安装的 wheel 部署，行走完成 13,065 步，轨迹字节及评分与原记录一致，重渲染的源 GIF 也与当时的生成记录逐字节一致。
 
-五段 GIF 均为 384 × 288、50 帧、5 秒循环。64 色渲染输出合计 3.14 MiB，经无损发布压缩后为 2.88 MiB，减少 8.4%。逐帧核对了解码后的 RGBA 像素、100 毫秒帧时长和无限循环设置。重新渲染并压缩五段后，发布文件逐字节一致。最初的同轨迹样片从 128 色试制参数切换到 64 色编码时，体积减少约 32%。MP4 对照的首帧与原实现逐像素一致。另测了 12 秒、25 FPS 的跳跃 GIF，输出 300 帧，采样进程树 RSS 峰值约为 733 MiB。
+六段 GIF 均为 384 × 288、50 帧、5 秒循环。64 色渲染输出合计 3.68 MiB，经无损发布压缩后为 3.40 MiB，减少 7.5%。逐帧核对了解码后的 RGBA 像素、100 毫秒帧时长和无限循环设置。六段重新渲染并压缩后，发布文件逐字节一致。最初的同轨迹样片从 128 色试制参数切换到 64 色编码时，体积减少约 32%。MP4 对照的首帧与原实现逐像素一致。另测了 12 秒、25 FPS 的跳跃 GIF，输出 300 帧，采样进程树 RSS 峰值约为 733 MiB。
 
 对同一段行走轨迹交替渲染三对，5 秒 GIF 的中位用时由 6.70 秒降到 4.67 秒，采样峰值内存中位数由 708 MiB 降到 352 MiB。60 秒、640 × 480、50 FPS 的边界复验生成了 3,000 帧，每帧 20 毫秒，采样峰值内存约 434 MiB。该次渲染用时约 254 秒。使用实际安装的 wheel 再次渲染，3,000 帧的 GIF 文件逐字节一致。
 
@@ -45,9 +52,24 @@ README 发布文件使用 Gifsicle 1.93 压缩。可直接播放 `walk-render.gi
 | 行走 | `runs/opt-7h/walk-final/mixed-compact-tempo-child-075/bundle` | `runs/opt-7h/walk-final/mixed-compact-tempo-child-075/deploy/trajectory.npz` |
 | 跳跃 | `exports/g1-tasks-20261117b/jump120/bundle` | `exports/g1-tasks-20261117b/jump120/evidence/trajectory.npz` |
 | 固定姿态保持 | `exports/g1-tasks-20261117c/stand-hold-600-reset040/bundle` | `exports/g1-tasks-20261117c/stand-hold-600-reset040/evidence/trajectory.npz` |
+| 固定姿态扰动恢复 | `runs/opt-18h/release-standing/repeat-published-source/bundle` | `runs/opt-18h/release-standing-final/runs/fresh-08/trajectory.npz` |
 | 舞蹈 | `exports/g1-tasks-20261117/dance-preview/bundle` | `exports/g1-tasks-20261117/dance-preview/evidence/trajectory.npz` |
 | 格斗 | `exports/g1-tasks-20261117/fight-preview/bundle` | `exports/g1-tasks-20261117/fight-preview/evidence/trajectory.npz` |
 
 [演示指纹](manifest.json)记录渲染参数，以及源 GIF、发布 GIF、解码像素、轨迹、部署结果、契约和检查点的 SHA-256。
+
+使用可信的原固定姿态检查点和恢复头检查点可以重建恢复推理包。下例中的检查点和复位参考为本地产物，复位偏移和初速度可在演示指纹中查看。
+
+```bash
+.venv/bin/python -I scripts/export_stand_recovery.py \
+  --base-bundle exports/g1-tasks-20261117c/stand-hold-600-reset040/bundle \
+  --base-checkpoint runs/task-optimization-20261117c/stand-reset040-xy400-head-h32/training/ckpt_latest.pt \
+  --recovery-checkpoint runs/opt-7h/walk-training/18h-standing-perturbed-recovery/training/ckpt_0019000.pt \
+  --output runs/my-stand-recovery
+
+./supermimic deploy --bundle runs/my-stand-recovery/bundle \
+  --motion runs/opt-18h/gated-standing-recovery/fresh/fresh-08/reference.npz \
+  --output runs/my-stand-recovery/fresh-08
+```
 
 动作参考来源于 Ubisoft La Forge 的 LAFAN1 动作集及 Unitree 重定向版本。机器人和场景资产来自 Unitree 与固定版本的 mjlab。来源和许可见 [LAFAN1](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)、[Unitree 重定向版](https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset)和[机器人资产许可](../../src/supermimic/licenses/Unitree-BSD-3-Clause.txt)。
