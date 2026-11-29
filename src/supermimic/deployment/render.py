@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import fcntl
+import json
 import math
 import os
+import signal
 import subprocess
+import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
 
@@ -234,6 +237,77 @@ def _publish_render(files: tuple[tuple[Path, Path], ...]) -> None:
         raise
 
 
+_FRESH_RENDER_CONTEXT = """
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from supermimic.deployment.render import _render_animation
+
+bundle, trajectory, staged, poster, seconds, fps, start, width = sys.argv[2:]
+try:
+    result = _render_animation(
+        Path(bundle), Path(trajectory), Path(staged), Path(poster),
+        float(seconds), int(fps), float(start), int(width),
+    )
+except (OSError, ValueError, RuntimeError) as error:
+    print(json.dumps({"error": type(error).__name__, "detail": str(error)}))
+else:
+    print(json.dumps({"result": result}))
+"""
+
+
+def _different_gl_backend_is_loaded() -> bool:
+    context = sys.modules.get("mujoco.rendering.classic.gl_context")
+    if context is None:
+        return False
+    current = getattr(context, "GLContext", None)
+    return getattr(current, "__module__", None) != "mujoco.egl"
+
+
+def _render_with_fresh_context(
+    bundle: Path,
+    trajectory: Path,
+    staged: Path,
+    poster: Path,
+    seconds: float,
+    fps: int,
+    start: float,
+    width: int,
+) -> dict:
+    """Render in a child when MuJoCo already selected a different context."""
+    command = [
+        sys.executable, "-I", "-c", _FRESH_RENDER_CONTEXT,
+        str(Path(__file__).resolve().parents[2]),
+        *(str(value) for value in (bundle, trajectory, staged, poster, seconds, fps, start, width)),
+    ]
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        env={**os.environ, "PYOPENGL_PLATFORM": "egl"},
+        start_new_session=True,
+    ) as process:
+        try:
+            output, errors = process.communicate()
+        except BaseException:
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            raise
+    if process.returncode:
+        raise RuntimeError(
+            f"CPU software render process exited with {process.returncode}: "
+            f"{errors[-4096:].strip()}"
+        )
+    response = json.loads(output)
+    if "error" in response:
+        errors = {
+            "FileNotFoundError": FileNotFoundError, "FileExistsError": FileExistsError,
+            "PermissionError": PermissionError, "OSError": OSError, "ValueError": ValueError,
+        }
+        raise errors.get(response["error"], RuntimeError)(response["detail"])
+    return response["result"]
+
+
 def render_rollout(
     bundle: Path,
     trajectory: Path,
@@ -269,7 +343,10 @@ def render_rollout(
         staged = Path(directory) / f"render{format_name}"
         staged_poster, staged_metadata = staged.with_suffix(".png"), staged.with_suffix(".json")
         with cpu_guard(output, limits=ResourceLimits(max_rss_gib=2)):
-            result = _render_animation(
+            renderer = _render_animation
+            if _different_gl_backend_is_loaded():
+                renderer = _render_with_fresh_context
+            result = renderer(
                 bundle, trajectory, staged, staged_poster, seconds, fps, start_seconds, width
             )
             write_json(staged_metadata, result)

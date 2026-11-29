@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import signal
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -85,7 +86,8 @@ def test_render_destination_owns_concurrent_attempts_and_preserves_prior_evidenc
     assert sorted(tmp_path.iterdir()) == [target, resources]
 
 
-def test_resource_stop_at_end_leaves_render_unpublished(tmp_path, monkeypatch):
+@pytest.mark.parametrize("fresh_context", [False, True])
+def test_resource_stop_at_end_leaves_render_unpublished(tmp_path, monkeypatch, fresh_context):
     from supermimic import cpu_resources
 
     @contextmanager
@@ -99,10 +101,40 @@ def test_resource_stop_at_end_leaves_render_unpublished(tmp_path, monkeypatch):
         return {"status": "complete"}
 
     monkeypatch.setattr(cpu_resources, "cpu_guard", stop_on_exit)
-    monkeypatch.setattr(render, "_render_animation", create_staged_animation)
+    monkeypatch.setattr(render, "_different_gl_backend_is_loaded", lambda: fresh_context)
+    renderer = "_render_with_fresh_context" if fresh_context else "_render_animation"
+    monkeypatch.setattr(render, renderer, create_staged_animation)
     with pytest.raises(RuntimeError, match="resource guard stopped"):
         render.render_rollout(tmp_path / "bundle", tmp_path / "traj.npz", tmp_path / "out.gif")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_interrupting_fresh_context_stops_its_process_group(tmp_path, monkeypatch):
+    class Worker:
+        pid = 128
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def communicate(self):
+            raise KeyboardInterrupt
+
+    def spawn(command, **options):
+        assert options["start_new_session"] is True
+        return Worker()
+
+    signals = []
+    monkeypatch.setattr(render.subprocess, "Popen", spawn)
+    monkeypatch.setattr(render.os, "killpg", lambda pid, signum: signals.append((pid, signum)))
+    with pytest.raises(KeyboardInterrupt):
+        render._render_with_fresh_context(
+            tmp_path / "bundle", tmp_path / "trajectory.npz", tmp_path / "preview.gif",
+            tmp_path / "preview.png", 5.0, 10, 0.0, 384,
+        )
+    assert signals == [(128, signal.SIGKILL)]
 
 
 def test_frame_writer_preserves_matroska_video_output(tmp_path):
