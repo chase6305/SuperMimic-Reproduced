@@ -6,6 +6,8 @@ import hashlib
 import json
 import os
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 
@@ -65,6 +67,24 @@ def snapshot_file(
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def stage_bundle(output: Path) -> Iterator[Path]:
+    """Reserve a new bundle path and replace it with the complete staged directory."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.mkdir()
+    try:
+        with tempfile.TemporaryDirectory(
+            prefix=".supermimic-export-", dir=output.parent
+        ) as temporary:
+            staged = Path(temporary) / "bundle"
+            yield staged
+            os.replace(staged, output)
+    except BaseException:
+        with suppress(OSError):
+            output.rmdir()
+        raise
 
 
 def write_json(path: Path | str, value: object) -> None:

@@ -36,6 +36,13 @@ def test_export_reload_and_physical_rollout(tmp_path, monkeypatch):
         checkpoint,
     )
     bundle = tmp_path / "export"
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            runtime.mujoco, "mj_saveModel", lambda model, path: Path(path).write_bytes(b"partial")
+        )
+        with pytest.raises(OSError, match="incomplete binary model"):
+            export_policy(checkpoint, bundle)
+    assert not bundle.exists()
     contract = export_policy(checkpoint, bundle)
     contract_path = bundle / "contract.json"
     original_contract = contract_path.read_bytes()
@@ -187,6 +194,50 @@ def test_export_reload_and_physical_rollout(tmp_path, monkeypatch):
             PolicyRunner(bundle)
     with pytest.raises(ValueError, match="hash mismatch"):
         PolicyRunner(bundle)
+
+
+def test_cli_export_failure_can_retry_without_replacing_the_resource_report(tmp_path, monkeypatch):
+    from supermimic.cli import main
+
+    exporter = importlib.import_module("supermimic.deployment.export")
+    bundle = tmp_path / "export"
+    report = bundle.with_suffix(".resources.json")
+    args = ["export", "--checkpoint", str(tmp_path / "input.pt"), "--output", str(bundle)]
+    checkpoint = None
+
+    def build_partial(archive, staged):
+        nonlocal checkpoint
+        checkpoint = archive
+        assert tuple(bundle.iterdir()) == ()
+        staged.mkdir()
+        (staged / "policy.ts").write_bytes(b"incomplete policy")
+        raise OSError("simulated model write failure")
+
+    monkeypatch.setattr(exporter, "_build_policy_bundle", build_partial)
+    assert main(args) == 2
+    assert checkpoint == tmp_path / "input.pt"
+    assert not bundle.exists()
+    assert not tuple(tmp_path.glob(".supermimic-export-*"))
+    assert json.loads(report.read_text())["status"] == "failed"
+    failed_report = report.read_bytes()
+
+    def build_complete(archive, staged):
+        assert archive == checkpoint
+        assert tuple(bundle.iterdir()) == ()
+        assert main(args) == 2
+        assert report.read_bytes() == failed_report
+        staged.mkdir()
+        (staged / "contract.json").write_text("{}")
+        return {}
+
+    monkeypatch.setattr(exporter, "_build_policy_bundle", build_complete)
+    assert main(args) == 0
+    assert tuple(bundle.iterdir()) == (bundle / "contract.json",)
+    assert not tuple(tmp_path.glob(".supermimic-export-*"))
+    assert json.loads(report.read_text())["status"] == "complete"
+    complete_report = report.read_bytes()
+    assert main(args) == 2
+    assert report.read_bytes() == complete_report
 
 
 def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monkeypatch):

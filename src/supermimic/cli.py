@@ -260,12 +260,14 @@ def main(argv: list[str] | None = None) -> int:
                 result = enable_anchor_feedback(args.checkpoint, args.output)
             print(json.dumps(result, indent=2))
         elif args.command == "export":
+            from supermimic.artifacts import stage_bundle
             from supermimic.cpu_resources import cpu_guard
 
-            with cpu_guard(args.output, limits=ResourceLimits(max_rss_gib=2.0)):
-                from supermimic.deployment.export import export_policy
+            with stage_bundle(args.output) as staged:
+                with cpu_guard(args.output, limits=ResourceLimits(max_rss_gib=2.0)):
+                    from supermimic.deployment.export import _build_policy_bundle
 
-                result = export_policy(args.checkpoint, args.output)
+                    result = _build_policy_bundle(args.checkpoint, staged)
             print(json.dumps(result, indent=2))
         elif args.command == "deploy":
             from supermimic.cpu_resources import cpu_guard
