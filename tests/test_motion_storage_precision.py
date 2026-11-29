@@ -24,6 +24,7 @@ def _query_only_fk(monkeypatch):
     class QueryOnlyFK:
         def __init__(self, model, *, device, dtype):
             assert device == torch.device("cpu")
+            self.body_order = torch.arange(len(G1_BODY_NAMES))
 
         def body_indices(self, names):
             return torch.arange(len(names))
