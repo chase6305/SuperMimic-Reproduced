@@ -6230,6 +6230,57 @@
       "balanced-squat-residual": "0624fefc7781cece1bb758f386d36bd0873d230b807b5c5a7a0366c273bcedc5",
       "combined-balanced-squat-walking": "8a159c5abfaff76434c893dcf3dc197ad4beda90ed1be81a9db61086d2481a6e",
       "diverse-walk": "42a823cf9938939cdfcf2b90431243eb4901fd95762c175ef4e6561208bda71e"
+    },
+    "balanced_continuous_walk_resume": {
+      "steps": 694,
+      "completed_motion": false,
+      "failure": "root_height",
+      "xy_rmse_m": 1.2819368918105436,
+      "joint_rmse_rad": 0.32218009880251697,
+      "nonfoot_ground_force_substeps": 0,
+      "trajectory_sha256": "7625714751fa2195f3d8af3287cacb5eae7924515394078c7fed1d3793b7abbc",
+      "checkpoint_sha256": "a1dce5dc8432c52b89b14523c92ae00bf5839153360e597bdbd8d33d13d7214d",
+      "nominal_trajectory_exact": true,
+      "heldout_score_file_sha256": "0431fd098665c58c175ed1262045486a33f1bec15c3145004b22f6ceec2b8ad9",
+      "training_only_reference_sha256": "fee1a20a2b70c5d38e02137b537e00f48af59a07b273be54f56d9c165c8a29ab",
+      "training_geometry": {
+        "requested_max_drop_m": 0.078,
+        "target_pelvis_min_m": 0.4297031850814819,
+        "frame_count": 1235,
+        "changed_frames": 231,
+        "max_ankle_error_m": 0.0032598332974344895,
+        "max_ankle_angle_rad": 0.018891881527593597,
+        "max_center_of_mass_xy_change_m": 0.0024918597770917238,
+        "peak_added_joint_step_rad": 0.06800000000149052,
+        "peak_added_root_pitch_step_rad": 0.04500000004160878,
+        "peak_added_root_pitch_rad": 0.4799999999987574,
+        "nonfoot_depth_m": 0.0,
+        "contacts_over_4mm": 0,
+        "passes": true
+      },
+      "native_independent_coverage": {
+        "walk1_subject2": {
+          "steps": 13065,
+          "requested": 13065,
+          "complete": true,
+          "trajectory_sha256": "c1be784d0eb9d31f0c1f54682eab832c9b780cf4031768295afa20ba4306c9ef",
+          "nonfoot_ground_force_substeps": 0
+        },
+        "walk2_subject3": {
+          "steps": 2427,
+          "requested": 11908,
+          "complete": false,
+          "trajectory_sha256": "a0a1b79fe13ed60fa1d1ed813481bd446f96b5be16c8afd245e684212fc4c16f",
+          "nonfoot_ground_force_substeps": 0
+        },
+        "walk3_subject4": {
+          "steps": 9749,
+          "requested": 12330,
+          "complete": false,
+          "trajectory_sha256": "f62ac194abd5f7846efb77d8f979d471d18449b8b27f4be272a7af418533709a",
+          "nonfoot_ground_force_substeps": 0
+        }
+      }
     }
   }
 }
