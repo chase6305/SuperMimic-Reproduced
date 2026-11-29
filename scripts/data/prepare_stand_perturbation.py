@@ -33,6 +33,9 @@ def prepare(source: Path, output: Path, steps: int, initialization: list[float])
             reference[name] = array[: steps + 1].copy() if name in FRAME_FIELDS else array
 
     if any(initialization):
+        for name in FRAME_FIELDS[2:]:
+            if reference[name].dtype.kind == "i":
+                reference[name] = reference[name].astype(np.float64)
         x, y, z, vx, vy, pitch, roll = initialization
         transform = Rotation.from_euler("yx", [pitch, roll], degrees=True)
         root = info["body_names"].index(ROOT_BODY)

@@ -527,12 +527,13 @@
       },
       "reference_generation": {
         "script": "scripts/data/prepare_stand_perturbation.py",
-        "script_sha256": "4754059c288c404f3271d020c38f3c616689e9ba68b117cb82065f1bbdb81a85",
+        "script_sha256": "d894fdd4a608bf96481636c4ee92e0fe717d73e0e68c05a4a56040eb9cdee142",
         "original_reference": "exports/g1-tasks-20261117c/stand-hold-600-reset040/reference.npz",
         "original_reference_sha256": "d6cd16727d2c2a7ced18ff52319debbd351ad340490b1516a9c0640981e45508",
         "identical_independent_references": 12,
         "existing_output_preserved": true,
-        "invalid_step_budget_rejected": true
+        "invalid_step_budget_rejected": true,
+        "integer_world_fields_preserve_fractional_perturbation": true
       },
       "wider_simulation_checks": {
         "published_policy_completed_cases": 48,
