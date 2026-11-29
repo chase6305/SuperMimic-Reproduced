@@ -6427,6 +6427,59 @@
           "robot/left_elbow_link": 57
         }
       }
+    },
+    "sustained_bilateral_flexion_head": {
+      "training_geometry_report_sha256": "69f4550584456f08aa779af539aaa09a1154db923c60606e9e09e10abbc7a67b",
+      "training_provenance_sha256": "0fce0ea1ed5526d14f872a2a88438dd7ec71a83209b74e7e7878781e436e767c",
+      "heldout_score_sha256": "6b88b9d137bbacef552d0f33e75e5ea2ec5d1df66d4db03c491eb3de0ce7807b",
+      "nominal_trajectory_exact_for_all_three": true,
+      "trained_on_preapproved_reference_variants": 8,
+      "additional_full_independent_reference_completed": false,
+      "candidates": [
+        {
+          "steps": 694,
+          "nonfoot_ground_force_substeps": 0,
+          "joint_rmse_rad": 0.32218009880251697,
+          "trajectory_sha256": "7625714751fa2195f3d8af3287cacb5eae7924515394078c7fed1d3793b7abbc",
+          "checkpoint_sha256": "d4486ba278f9fa9b1bba6015ff106b9293914e6be93a07f36b535f3c4ae1ae5a"
+        },
+        {
+          "steps": 694,
+          "nonfoot_ground_force_substeps": 0,
+          "joint_rmse_rad": 0.32218009880251697,
+          "trajectory_sha256": "7625714751fa2195f3d8af3287cacb5eae7924515394078c7fed1d3793b7abbc",
+          "checkpoint_sha256": "ff7f39cf87e6d8e5010d9a059c782ef7cbd93435d3d9409013b32ef6cad11e87"
+        },
+        {
+          "steps": 694,
+          "nonfoot_ground_force_substeps": 0,
+          "joint_rmse_rad": 0.32218009880251697,
+          "trajectory_sha256": "7625714751fa2195f3d8af3287cacb5eae7924515394078c7fed1d3793b7abbc",
+          "checkpoint_sha256": "3a6e2cccff75df630b3a85d47449bdc28fdf32421c6822e524fa47469029f722"
+        }
+      ]
+    },
+    "deep_head_reduced_gain_trials": {
+      "score_sha256": "1ef1d0f86a26b85788bac66b3c0515fd4d260f3e84370db3f6e4881f9b5f6696",
+      "passes_zero_nonfoot_gate": false,
+      "candidates": [
+        {
+          "gain": 0.58,
+          "steps": 725,
+          "nonfoot_ground_force_substeps": 8,
+          "joint_rmse_rad": 0.3269360164295193,
+          "trajectory_sha256": "b6256979b6ab831432afab8c8e3953eefd4b14bfc12c279cdccb55bbb1746b32",
+          "checkpoint_sha256": "9df7fc4796695e14c9e06002c88e3f1a5857a3e1d448ef873a1ced69d21a66ef"
+        },
+        {
+          "gain": 0.78,
+          "steps": 739,
+          "nonfoot_ground_force_substeps": 14,
+          "joint_rmse_rad": 0.32940572272171403,
+          "trajectory_sha256": "9858cb9f156d19b85dbe01e5c51016250ebdd2370f87e177a40eae6093278ebe",
+          "checkpoint_sha256": "9df7fc4796695e14c9e06002c88e3f1a5857a3e1d448ef873a1ced69d21a66ef"
+        }
+      ]
     }
   }
 }
