@@ -6563,6 +6563,74 @@
           }
         }
       ]
+    },
+    "native_dynamics_and_hip_head_follow_up": {
+      "native_dynamics_fit_sha256": "4ddaa657cf1237b09f4507babeb03f8ac2df9d1a37a487ef4cbfcc1a98618c7a",
+      "initial_normalized_8_step_state_mse": 0.049460018053650856,
+      "final_normalized_8_step_state_mse": 0.02418925054371357,
+      "training_data_provenance_sha256": "8e0816f739deae1be16cc71605e81c74a905c56621cb7213bea069555f5f5870",
+      "continued_actor_score_sha256": "b6827890c8337f1b7586396418b46d276e49c3bc5ae97d0b61bc870816e910e0",
+      "candidates": [
+        {
+          "steps": 701,
+          "nonfoot_ground_force_substeps": 0,
+          "joint_rmse_rad": 0.32103473244782393,
+          "checkpoint_sha256": "e0cddca5b9919d0e1d6f28395b47e95ee2568ada5d51cab44fbdf5873e453247",
+          "trajectory_sha256": "11c7d078473a0856e6771b76e620b86c745c56e5d7f4f655de551b770cf88921",
+          "nominal_trajectory_exact": true,
+          "extra_independent_reference_completed": false
+        },
+        {
+          "steps": 737,
+          "nonfoot_ground_force_substeps": 50,
+          "joint_rmse_rad": 0.3314026457288267,
+          "checkpoint_sha256": "65536f08dbdfd8ea492953547bfbc5ca67333fa4e8e013174f5f3531d011ee87",
+          "trajectory_sha256": "719823a2a17365c7aa643995c557f69f27cc40ae6ee90186fb20ec4a0bca957b",
+          "nominal_trajectory_exact": true,
+          "extra_independent_reference_completed": false
+        },
+        {
+          "steps": 734,
+          "nonfoot_ground_force_substeps": 53,
+          "joint_rmse_rad": 0.32908405667470686,
+          "checkpoint_sha256": "ebee33e0c078ee67225d2ce14cd05563fa4a761a0b8fdda8e0a3615463463b75",
+          "trajectory_sha256": "b2c623054c5395cdd5cf7da4a7396fe6e7f5e77fd3ae77c0b0aaebffdebed54d",
+          "nominal_trajectory_exact": true,
+          "extra_independent_reference_completed": false
+        }
+      ]
+    },
+    "additional_hip_head_blends_and_native_height_preview": {
+      "blend_score_sha256": "db6042d975b91f93f212f40f7946fc89d320c79e1aa862871d861de410d32ea8",
+      "blend_results": [
+        {
+          "deep_parent_fraction": 0.25,
+          "steps": 728,
+          "nonfoot_ground_force_substeps": 21,
+          "joint_rmse_rad": 0.3280075920571921,
+          "checkpoint_sha256": "46452d27795a06782b2961fc110be08e64e9ae067deddc09a4d9a47d10a37343",
+          "trajectory_sha256": "501d4fd2823082cd5f8b2d40abdf60d14ae367eb271b8fe1056a495302752ece"
+        },
+        {
+          "deep_parent_fraction": 0.5,
+          "steps": 728,
+          "nonfoot_ground_force_substeps": 18,
+          "joint_rmse_rad": 0.3282499451489874,
+          "checkpoint_sha256": "d4436f21e3a92375d20d817978bdd48515ed57bc3a0f066c9ff8c8fe8327767f",
+          "trajectory_sha256": "304936f35f94e578b49e8d94a12a9fac4bfce09d87272bc23c211d72d13ac00c"
+        },
+        {
+          "deep_parent_fraction": 0.75,
+          "steps": 763,
+          "nonfoot_ground_force_substeps": 64,
+          "joint_rmse_rad": 0.345901065572943,
+          "checkpoint_sha256": "f94e4a0c6bd3a5df3ea06b9cbd5a0013f4c7683557027f2f867da8ba0e39e03e",
+          "trajectory_sha256": "eeb71b0a5d50b87283297a57abbb727f6a68375a3e4835fb23170e7e43b6e35f"
+        }
+      ],
+      "native_height_preview_sha256": "f279f3e44b3d6509a2087809ab0a815bfc8ce782f037c27466752957686751de",
+      "native_height_preview_controls": 716,
+      "native_height_preview_nonfoot_substeps": 25
     }
   }
 }
