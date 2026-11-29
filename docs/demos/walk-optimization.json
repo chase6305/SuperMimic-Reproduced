@@ -6952,6 +6952,178 @@
           "max_applied_delta_rad": 5.223438262939453
         }
       }
+    },
+    "warm_approach_reset_training": {
+      "training_plan_sha256": "589c8a02129b45782af5ccc459533fc79405d076a91adaad629ff72dc4f0dcca",
+      "paired_proof_sha256": "6445efbc47b4f9bccde15a5d10e86d239140266f826c64e18573aae0dd3e456b",
+      "reset_training_source_sha256": "1740960f411836c701ad42fc96c5eb45aa9fcc9daaa397a340b5bffcf98a2ddf",
+      "perturbation_plan_sha256": "a822f7cb5a0b5e73fd92e987ab911067b159dcde83796d352813a7f5493c936e",
+      "training_references": 16,
+      "iterations": 30816,
+      "gates": {
+        "minimum_controls_at_standard_reset": 701,
+        "minimum_zero_contact_cases": 3,
+        "median_clean_controls_minimum": 702.0,
+        "minimum_clean_controls": 511
+      },
+      "candidates": [
+        {
+          "checkpoint_sha256": "dba4354465afe03aca09ac5598db6292e38e0b5575f4d1ed6512e4a479bec418",
+          "unperturbed": {
+            "steps": 748,
+            "nonfoot_ground_force_substeps": 31,
+            "trajectory_sha256": "fdc9bb75bbbe9346da4193c69d5c9ee829ae4b6763f6963ccd455b651e2f8ff8"
+          },
+          "nominal_trajectory_exact": true,
+          "additional_complete_independent_clip": false,
+          "cases_with_zero_nonfoot_force": 0,
+          "median_controls_before_nonfoot_load": 701.5,
+          "minimum_clean_controls": 511,
+          "passes_fixed_perturbation_diagnostic": false,
+          "cases": {
+            "left": {
+              "steps": 721,
+              "nonfoot_ground_force_substeps": 24,
+              "trajectory_sha256": "6ecfb8293cdeb691f96d413fdacbea2f0afde259170e15987d938b0cb3008a1d",
+              "controls_before_nonfoot_load": 708
+            },
+            "right": {
+              "steps": 708,
+              "nonfoot_ground_force_substeps": 9,
+              "trajectory_sha256": "0388c30613610ffbfa171270195c6707e22fd1b03e1263c221502319f6a46d45",
+              "controls_before_nonfoot_load": 703
+            },
+            "forward": {
+              "steps": 699,
+              "nonfoot_ground_force_substeps": 13,
+              "trajectory_sha256": "63c62b2b1821cf9f4412558d5f42c14ba543b71cd678800d1274a7b85f7f390b",
+              "controls_before_nonfoot_load": 695
+            },
+            "backward": {
+              "steps": 754,
+              "nonfoot_ground_force_substeps": 17,
+              "trajectory_sha256": "49517b49447007e69a73f56ceb9afb8a33bd5caad9a5b84d353985e4dd2278f9",
+              "controls_before_nonfoot_load": 703
+            },
+            "velocity-positive": {
+              "steps": 714,
+              "nonfoot_ground_force_substeps": 19,
+              "trajectory_sha256": "0f7eeb1f230449b46181d862ddf491a899b9fb6ce659aadca105235c0b75a60e",
+              "controls_before_nonfoot_load": 700
+            },
+            "velocity-opposed": {
+              "steps": 515,
+              "nonfoot_ground_force_substeps": 5,
+              "trajectory_sha256": "b47dc9445091002a3ca261711b711fc398bc3416638028ce783238542952379c",
+              "controls_before_nonfoot_load": 511
+            }
+          }
+        },
+        {
+          "checkpoint_sha256": "83f9216bc52c4881094c8916fc3443863a00e1aa33586de8fbf9e8975f6200ba",
+          "unperturbed": {
+            "steps": 755,
+            "nonfoot_ground_force_substeps": 11,
+            "trajectory_sha256": "0072a7324589d4ee853dc0a57ad18586ba507c32a00388c3530a01baa0670eb3"
+          },
+          "nominal_trajectory_exact": true,
+          "additional_complete_independent_clip": false,
+          "cases_with_zero_nonfoot_force": 0,
+          "median_controls_before_nonfoot_load": 701.0,
+          "minimum_clean_controls": 511,
+          "passes_fixed_perturbation_diagnostic": false,
+          "cases": {
+            "left": {
+              "steps": 724,
+              "nonfoot_ground_force_substeps": 43,
+              "trajectory_sha256": "fc6ca147133cf920ab08dff2765c412407b7cd1826bf6b37fc7adbb15c2699d7",
+              "controls_before_nonfoot_load": 709
+            },
+            "right": {
+              "steps": 707,
+              "nonfoot_ground_force_substeps": 9,
+              "trajectory_sha256": "b66f5965a88722580d59941efa3e2a56f9f6e9d1bdb8a496b97d4f473eed4bc6",
+              "controls_before_nonfoot_load": 702
+            },
+            "forward": {
+              "steps": 701,
+              "nonfoot_ground_force_substeps": 10,
+              "trajectory_sha256": "f77294aa55c7649534d4f978615f4ad6de8917b0d3c3f638c8ff71e931d855e5",
+              "controls_before_nonfoot_load": 698
+            },
+            "backward": {
+              "steps": 741,
+              "nonfoot_ground_force_substeps": 33,
+              "trajectory_sha256": "5e3ede2daca723e6a444fa0d3e224c3f808b933fea51ac21669d355deb42c20b",
+              "controls_before_nonfoot_load": 722
+            },
+            "velocity-positive": {
+              "steps": 706,
+              "nonfoot_ground_force_substeps": 12,
+              "trajectory_sha256": "a951a44ab9e57f0d6ef2c4ad6cb4eca7cce315f5bc0a9449df326edcf3806620",
+              "controls_before_nonfoot_load": 700
+            },
+            "velocity-opposed": {
+              "steps": 515,
+              "nonfoot_ground_force_substeps": 5,
+              "trajectory_sha256": "b47dc9445091002a3ca261711b711fc398bc3416638028ce783238542952379c",
+              "controls_before_nonfoot_load": 511
+            }
+          }
+        },
+        {
+          "checkpoint_sha256": "0b858ed4b715ba29499718633c9e618c765dedb12e10c894dd8ce7d6e4a04ef6",
+          "unperturbed": {
+            "steps": 736,
+            "nonfoot_ground_force_substeps": 0,
+            "trajectory_sha256": "faf1724b47eadf662d0e7b0a2be72a5060227def8d6f80f232e43327f29ab4ae"
+          },
+          "nominal_trajectory_exact": true,
+          "additional_complete_independent_clip": false,
+          "cases_with_zero_nonfoot_force": 1,
+          "median_controls_before_nonfoot_load": 702.0,
+          "minimum_clean_controls": 511,
+          "passes_fixed_perturbation_diagnostic": false,
+          "cases": {
+            "left": {
+              "steps": 722,
+              "nonfoot_ground_force_substeps": 34,
+              "trajectory_sha256": "3e1abbb8c6ca436c0166d44562a637173b4ecff8f086f54cfcb0ded2e0bad2d6",
+              "controls_before_nonfoot_load": 708
+            },
+            "right": {
+              "steps": 706,
+              "nonfoot_ground_force_substeps": 11,
+              "trajectory_sha256": "cbae43631eedb3918153f1fbfec468eca19ae17e1eedce3779b27ccf64b36d93",
+              "controls_before_nonfoot_load": 702
+            },
+            "forward": {
+              "steps": 701,
+              "nonfoot_ground_force_substeps": 9,
+              "trajectory_sha256": "2b66c0a56decff6a4c42a2f27ad11a9989f6aec00be404f03fccac41fb514ca9",
+              "controls_before_nonfoot_load": 698
+            },
+            "backward": {
+              "steps": 713,
+              "nonfoot_ground_force_substeps": 0,
+              "trajectory_sha256": "8727244d0b6a645a61c697f4f6d10ad693ab65e65cca5a0cda1dcf21ae56d472",
+              "controls_before_nonfoot_load": 713
+            },
+            "velocity-positive": {
+              "steps": 714,
+              "nonfoot_ground_force_substeps": 37,
+              "trajectory_sha256": "4cfb0925cf64e22b80132d93b25c6b20700a981f5e7164ea227a8c7864c895f5",
+              "controls_before_nonfoot_load": 702
+            },
+            "velocity-opposed": {
+              "steps": 515,
+              "nonfoot_ground_force_substeps": 5,
+              "trajectory_sha256": "b47dc9445091002a3ca261711b711fc398bc3416638028ce783238542952379c",
+              "controls_before_nonfoot_load": 511
+            }
+          }
+        }
+      ]
     }
   }
 }
