@@ -38,7 +38,16 @@ def test_motion_consumers_read_validated_inode_after_path_replacement(
     if reader == "reference":
         from supermimic.deployment import reference
 
-        monkeypatch.setattr(reference, "open_motion", replace_after_validation)
+        original_validate = schema._validate_arrays
+
+        def replace_after_headers(data, path, **kwargs):
+            assert path == source
+            replacement.replace(source)
+            info = original_validate(data, path, **kwargs)
+            validated_info.append(info)
+            return info
+
+        monkeypatch.setattr(schema, "_validate_arrays", replace_after_headers)
         motion = reference.MotionReference(source, np.zeros(29, dtype=np.float32))
         assert motion.frames == motion.info["frames"] == 3
         assert motion.info["duration_s"] == 2 / 50

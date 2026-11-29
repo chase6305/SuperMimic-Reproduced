@@ -61,7 +61,7 @@ class ReplayBuffer:
         self.ptr = torch.zeros(E, dtype=torch.long, device=self.device)
         self.ep_counter = torch.zeros(E, dtype=torch.long, device=self.device)
         self.total_rows = 0
-        self._env_ar = torch.arange(E, device=self.device)
+        self._time_indices = torch.arange(T, device=self.device)[None, :]
 
     # ------------------------------------------------------------------ writes
 
@@ -93,25 +93,26 @@ class ReplayBuffer:
 
     # ------------------------------------------------------------------ sampling helpers
 
-    def _rolled(self, x: torch.Tensor, j: int) -> torch.Tensor:
-        """x[:, (t + j) % T] for every t."""
-        return torch.roll(x, shifts=-j, dims=1) if j else x
-
     @torch.no_grad()
     def window_mask(self, k: int) -> torch.Tensor:
         """(E,T) True where rows t..t+k are valid, same episode, and t..t+k-1 are non-terminal."""
+        if k >= self.T:
+            return torch.zeros_like(self.valid)
         ok = self.valid & ~self.terminal
-        ep0 = self.ep_id
-        for j in range(1, k + 1):
-            v = self._rolled(self.valid, j) & (self._rolled(ep0, j) == ep0)
-            if j < k:
-                v &= ~self._rolled(self.terminal, j)
-            ok &= v
-        # The row currently under the write pointer may be overwritten next; the rolled window must not
-        # wrap across the write pointer. Rows t with t + k crossing ptr are excluded by the ep_id test
-        # (new rows carry a newer ep_id) except for same-episode wraps, which are rare; exclude explicitly.
-        t = torch.arange(self.T, device=self.device)[None, :]
-        dist_to_ptr = (self.ptr[:, None] - t - 1) % self.T  # rows strictly before ptr: 0 = newest
+        if k <= 0:
+            return ok
+        # Combine overlapping spans of valid adjacent transitions. A terminal
+        # row can be the target of the last transition in a window.
+        ok &= torch.roll(self.valid, shifts=-1, dims=1)
+        ok &= self.ep_id == torch.roll(self.ep_id, shifts=-1, dims=1)
+        span = 1
+        while span < k:
+            extra = min(span, k - span)
+            ok &= torch.roll(ok, shifts=-extra, dims=1)
+            span += extra
+        # Cut windows across the write pointer even inside a single episode.
+        dist_to_ptr = (self.ptr[:, None] - 1) - self._time_indices
+        dist_to_ptr.remainder_(self.T)
         ok &= dist_to_ptr >= k
         return ok
 
@@ -125,11 +126,28 @@ class ReplayBuffer:
         return idx // self.T, idx % self.T
 
     @torch.no_grad()
-    def sample_windows(self, n: int, k: int) -> WindowBatch:
-        e, t = self._sample_from_mask(self.window_mask(k), n)
+    def sample_windows(
+        self, n: int, k: int, *, mask: torch.Tensor | None = None
+    ) -> WindowBatch:
+        """Reuse a mask for k while the replay rows and write pointers stay fixed."""
+        if mask is None:
+            mask = self.window_mask(k)
+        e, t = self._sample_from_mask(mask, n)
+        return self._window_batch(e, t, k)
+
+    @torch.no_grad()
+    def sample_indexed_windows(self, n: int, k: int, starts: torch.Tensor) -> WindowBatch:
+        """Sample uniformly from precomputed flat starts for the current replay rows."""
+        count = starts.numel()
+        if count == 0:
+            raise RuntimeError("replay buffer has no sampleable rows yet")
+        chosen = starts[torch.randint(count, (n,), device=starts.device)]
+        return self._window_batch(chosen // self.T, chosen % self.T, k)
+
+    def _window_batch(self, e: torch.Tensor, t: torch.Tensor, k: int) -> WindowBatch:
         offs = torch.arange(k + 1, device=self.device)
         tt = (t[None, :] + offs[:, None]) % self.T  # (k+1, n)
-        ee = e[None, :].expand(k + 1, n)
+        ee = e[None, :].expand_as(tt)
         return WindowBatch(
             states=self.s[ee, tt],
             a_exec=self.a_exec[ee[:-1], tt[:-1]],
@@ -148,14 +166,14 @@ class ReplayBuffer:
         if not 0 <= reset_start_fraction <= 1:
             raise ValueError("Reset start fraction must be within [0, 1]")
         mask = self.valid & ~self.terminal
-        t_idx = torch.arange(self.T, device=self.device)[None, :]
-        dist_to_ptr = (self.ptr[:, None] - t_idx - 1) % self.T
-        mask &= (
-            dist_to_ptr < self.T - hist - 1
-        )  # keep history rows from being overwritten underneath
+        # Exclude starts whose history reaches the write pointer. Release
+        # the full-buffer distance before drawing from the mask.
+        mask &= ((self.ptr[:, None] - 1) - self._time_indices).remainder_(self.T) < (
+            self.T - hist - 1
+        )
         reset_count = int(n * reset_start_fraction)
-        reset_mask = mask & self.ep_start
-        if reset_count and reset_mask.any():
+        reset_mask = mask & self.ep_start if reset_count else None
+        if reset_mask is not None and reset_mask.any():
             e, t = self._sample_from_mask(reset_mask, reset_count)
             if reset_count < n:
                 rest_e, rest_t = self._sample_from_mask(mask, n - reset_count)
@@ -165,12 +183,12 @@ class ReplayBuffer:
         offs = torch.arange(hist, device=self.device) - (hist - 1)  # -(hist-1) .. 0
         tt = (t[None, :] + offs[:, None]) % self.T  # (hist, n)
         ee = e[None, :].expand(hist, n)
-        same_ep = (self.ep_id[ee, tt] == self.ep_id[e, t][None, :]) & self.valid[ee, tt]
+        episode = self.ep_id[e, t][None, :]
+        same_ep = (self.ep_id[ee, tt] == episode) & self.valid[ee, tt]
         # Backfill: for rows outside the episode, use the first in-episode row of the window.
         first_ok = same_ep.float().argmax(
             dim=0
         )  # first True index per column (same_ep[-1] is always True)
-        pos = torch.arange(hist, device=self.device)[:, None].expand(hist, n)
         tt_fixed = torch.where(
             same_ep, tt, tt[first_ok, torch.arange(n, device=self.device)][None, :].expand(hist, n)
         )
@@ -178,14 +196,12 @@ class ReplayBuffer:
         # Actions preceding each history state: a at row-1 if same episode else 0.
         tprev = (tt_fixed - 1) % self.T
         prev_ok = (
-            (self.ep_id[ee, tprev] == self.ep_id[e, t][None, :])
+            (self.ep_id[ee, tprev] == episode)
             & self.valid[ee, tprev]
             & ~self.ep_start[ee, tt_fixed]
         )
-        hist_actions = torch.where(
-            prev_ok[..., None], self.a[ee, tprev], torch.zeros_like(self.a[ee, tprev])
-        )
-        del pos
+        previous_actions = self.a[ee, tprev]
+        hist_actions = torch.where(prev_ok[..., None], previous_actions, 0.0)
         return StartBatch(
             state=self.s[e, t],
             xi=self.xi[e, t],

@@ -81,23 +81,27 @@ class AnalyticHeads:
         reward_cfg: TrackingRewardCfg | None = None,
     ):
         self.fk = fk
-        self.tracked_idx = fk.body_indices(tracked_body_names)
+        body_names = tuple(tracked_body_names)
+        self._tracking_count = len(body_names)
+        if root_body_name not in body_names:
+            body_names = (*body_names, root_body_name)
+        self._root_output_index = body_names.index(root_body_name)
+        indices = fk.body_indices(body_names)
+        self._fk_output_order = fk.body_order.index_select(0, indices)
         self.anchor_index = tracked_body_names.index(anchor_body_name)
-        self.root_fk_index = fk.body_index(root_body_name)
         self.soft_limits = soft_limits
         self.default_joint_pos = default_joint_pos
         self.reward_cfg = reward_cfg or TrackingRewardCfg()
 
     def robot_bodies(self, s: torch.Tensor) -> dict[str, torch.Tensor]:
-        out = self.fk(s[..., :36], s[..., 36:])
-        idx = self.tracked_idx
+        out = self.fk(s[..., :36], s[..., 36:], output_order=self._fk_output_order)
         return {
-            "pos": out["pos"][..., idx, :],
-            "quat": out["quat"][..., idx, :],
-            "lin_vel": out["lin_vel"][..., idx, :],
-            "ang_vel": out["ang_vel"][..., idx, :],
-            "root_pos": out["pos"][..., self.root_fk_index, :],
-            "root_quat": out["quat"][..., self.root_fk_index, :],
+            "pos": out["pos"][..., :self._tracking_count, :],
+            "quat": out["quat"][..., :self._tracking_count, :],
+            "lin_vel": out["lin_vel"][..., :self._tracking_count, :],
+            "ang_vel": out["ang_vel"][..., :self._tracking_count, :],
+            "root_pos": out["pos"][..., self._root_output_index, :],
+            "root_quat": out["quat"][..., self._root_output_index, :],
         }
 
     def reward(
@@ -107,6 +111,8 @@ class AnalyticHeads:
         prev_action: torch.Tensor,
         ref: ReferenceFrame,
         bodies=None,
+        *,
+        body_position_error_out: torch.Tensor | None = None,
     ):
         """Reward r_{t+1} of reaching s_next (= s_{t+1}) under target frame g_t. Returns dict with 'total'."""
         b = bodies if bodies is not None else self.robot_bodies(s_next)
@@ -125,6 +131,7 @@ class AnalyticHeads:
             joint_pos=s_next[..., 7:36],
             soft_limits=self.soft_limits,
             cfg=self.reward_cfg,
+            body_position_error_out=body_position_error_out,
         )
 
     @staticmethod

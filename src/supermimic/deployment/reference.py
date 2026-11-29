@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from supermimic.data.schema import open_motion
+from supermimic.data.schema import load_motion_subset
 
 
 def rotation(q_wxyz: np.ndarray) -> Rotation:
@@ -15,8 +15,7 @@ def rotation(q_wxyz: np.ndarray) -> Rotation:
 
 
 def gravity(q_wxyz: np.ndarray) -> np.ndarray:
-    q = np.asarray(q_wxyz)
-    return rotation(q).inv().apply(np.broadcast_to([0.0, 0.0, -1.0], q.shape[:-1] + (3,)))
+    return rotation(q_wxyz).apply((0.0, 0.0, -1.0), inverse=True)
 
 
 def heading_error(actual_wxyz: np.ndarray, reference_wxyz: np.ndarray) -> np.ndarray:
@@ -32,19 +31,16 @@ def heading_error(actual_wxyz: np.ndarray, reference_wxyz: np.ndarray) -> np.nda
 
 class MotionReference:
     def __init__(self, path: Path, default_q: np.ndarray):
-        with open_motion(path) as (data, info):
-            self.info = info
-            self.body_names = data["body_names"].tolist()
-            root = self.body_names.index("pelvis")
-            self.q = data["joint_pos"].copy()
-            self.qd = data["joint_vel"].copy()
-            self.root_pos = data["body_pos_w"][:, root].copy()
-            self.root_quat = data["body_quat_w"][:, root].copy()
-            self.root_lin = data["body_lin_vel_w"][:, root].copy()
-            self.root_ang = data["body_ang_vel_w"][:, root].copy()
-            anchor = self.body_names.index("torso_link")
-            self.anchor_pos = data["body_pos_w"][:, anchor].copy()
-            self.anchor_quat = data["body_quat_w"][:, anchor].copy()
+        data, self.info = load_motion_subset(path, ("pelvis", "torso_link"))
+        self.body_names = self.info["body_names"].copy()
+        self.q = np.ascontiguousarray(data["joint_pos"])
+        self.qd = np.ascontiguousarray(data["joint_vel"])
+        positions = data["body_pos_w"].swapaxes(0, 1)
+        quaternions = data["body_quat_w"].swapaxes(0, 1)
+        self.root_pos, self.anchor_pos = map(np.ascontiguousarray, positions)
+        self.root_quat, self.anchor_quat = map(np.ascontiguousarray, quaternions)
+        self.root_lin = data["body_lin_vel_w"][:, 0].copy()
+        self.root_ang = data["body_ang_vel_w"][:, 0].copy()
         self.frames = len(self.q)
         r = rotation(self.root_quat)
         # Same yaw extraction as yaw_quat: preserve heading, discard pitch/roll.
@@ -54,11 +50,13 @@ class MotionReference:
         heading = Rotation.from_quat(
             np.stack([zeros, zeros, np.sin(yaw / 2), np.cos(yaw / 2)], axis=-1)
         )
+        root_gravity = gravity(self.root_quat)
+        self.root_gravity_z = root_gravity[:, 2].copy()
         self.features = np.concatenate(
             [
                 self.q - default_q,
                 self.qd,
-                gravity(self.root_quat),
+                root_gravity,
                 r.inv().apply(self.root_ang),
                 heading.inv().apply(self.root_lin),
                 self.root_pos[:, 2:3],

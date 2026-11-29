@@ -199,7 +199,8 @@ class MotionLibrary:
             from supermimic.kinematics.g1_fk import G1Kinematics
 
             self._fk = G1Kinematics(load_g1_model(), device=self.device, dtype=dtype)
-            self._tracked_idx = self._fk.body_indices(self.body_names)
+            tracked = self._fk.body_indices(self.body_names)
+            self._tracked_output_order = self._fk.body_order[tracked]
 
         self.clip_start = torch.tensor(
             [c.start for c in clips], device=self.device, dtype=torch.long
@@ -255,14 +256,8 @@ class MotionLibrary:
             )
         qpos, qvel = self.ref_qpos_qvel(frame)
         with torch.no_grad():
-            out = self._fk(qpos, qvel)
-        i = self._tracked_idx
-        return RefBodies(
-            out["pos"][..., i, :],
-            out["quat"][..., i, :],
-            out["lin_vel"][..., i, :],
-            out["ang_vel"][..., i, :],
-        )
+            out = self._fk(qpos, qvel, output_order=self._tracked_output_order)
+        return RefBodies(out["pos"], out["quat"], out["lin_vel"], out["ang_vel"])
 
     # Convenience column accessors (full fp32 copies; prefer ``ref()`` in hot paths).
     @property

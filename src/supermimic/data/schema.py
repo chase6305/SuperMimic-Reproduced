@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, BinaryIO
 
 import numpy as np
 
@@ -77,7 +77,31 @@ def _inspect_headers(data, path: Path) -> dict[str, np.dtype]:
 
 
 @contextmanager
-def _opened_motion(path, *, expected_fps, max_uncompressed_bytes, plan=None):
+def _motion_archive(stream, path, max_uncompressed_bytes):
+    with zipfile.ZipFile(stream) as archive:
+        entries = archive.infolist()
+        unpacked = sum(info.file_size for info in entries)
+        if unpacked > max_uncompressed_bytes:
+            raise ValueError(f"Motion exceeds per-clip unpacked byte budget: {path}")
+        if len({entry.filename for entry in entries}) != len(entries):
+            raise ValueError(f"Duplicate NPZ entries: {path}")
+    stream.seek(0)
+    with np.load(stream, allow_pickle=False) as data:
+        yield data, _inspect_headers(data, path), unpacked
+
+
+def validate_motion_headers(
+    stream: BinaryIO, path: Path, *, max_uncompressed_bytes: int = 512 * 1024**2
+) -> None:
+    """Check the ZIP budget and required array headers on an already opened file."""
+    with _motion_archive(stream, path, max_uncompressed_bytes):
+        pass
+
+
+@contextmanager
+def _opened_motion(
+    path, *, expected_fps, max_uncompressed_bytes, plan=None, collect=None,
+):
     path = Path(path)
     if plan is not None and path.absolute() != plan.path:
         raise ValueError(f"Motion plan belongs to a different path: {path}")
@@ -85,18 +109,12 @@ def _opened_motion(path, *, expected_fps, max_uncompressed_bytes, plan=None):
         identity = _identity(stream)
         if plan is not None and identity != plan.identity:
             raise RuntimeError(f"Motion publication changed since inspection: {path}")
-        with zipfile.ZipFile(stream) as archive:
-            entries = archive.infolist()
-            unpacked = sum(info.file_size for info in entries)
-            if unpacked > max_uncompressed_bytes:
-                raise ValueError(f"Motion exceeds per-clip unpacked byte budget: {path}")
-            if len({entry.filename for entry in entries}) != len(entries):
-                raise ValueError(f"Duplicate NPZ entries: {path}")
-        stream.seek(0)
-        with np.load(stream, allow_pickle=False) as data:
-            dtypes = _inspect_headers(data, path)
+        with _motion_archive(stream, path, max_uncompressed_bytes) as (data, dtypes, unpacked):
             if plan is None:
-                info = _validate_arrays(data, path, expected_fps=expected_fps)
+                info = _validate_arrays(
+                    data, path, expected_fps=expected_fps,
+                    collect=collect,
+                )
             else:
                 if abs(plan.info["fps"] - expected_fps) > 1e-4:
                     raise ValueError(f"Expected {expected_fps} Hz motion, got {plan.info['fps']}: {path}")
@@ -154,7 +172,30 @@ def validate_motion(
         return info
 
 
-def _validate_arrays(data, path: Path, *, expected_fps: float) -> dict:
+def load_motion_subset(
+    path: Path | str, body_names: tuple[str, ...], *,
+    expected_fps: float = 50.0, max_uncompressed_bytes: int = 512 * 1024**2,
+) -> tuple[dict[str, np.ndarray], dict]:
+    """Validate the motion, retaining joint arrays and the named bodies in caller order."""
+    arrays = {}
+
+    def collect(key, value, names):
+        if key in ("joint_pos", "joint_vel"):
+            arrays[key] = value
+        else:
+            indices = [names.index(name) for name in body_names]
+            arrays[key] = np.take(value, indices, axis=1)
+
+    with _opened_motion(
+        path, expected_fps=expected_fps, max_uncompressed_bytes=max_uncompressed_bytes,
+        collect=collect,
+    ) as (_, info, _, _, _):
+        return arrays, info
+
+
+def _validate_arrays(
+    data, path: Path, *, expected_fps: float, collect=None,
+) -> dict:
     if missing := _REQUIRED_FIELDS - set(data.files):
         raise ValueError(f"Missing motion fields {sorted(missing)}: {path}")
     fps_array = data["fps"]
@@ -192,6 +233,8 @@ def _validate_arrays(data, path: Path, *, expected_fps: float) -> dict:
             np.linalg.norm(value, axis=-1), 1, atol=2e-3
         ):
             raise ValueError(f"Non-unit wxyz body quaternions: {path}")
+        if collect is not None:
+            collect(key, value, names)
     return {
         "name": path.stem,
         "frames": frames,

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-import json
+import hashlib
+import os
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from supermimic.artifacts import sha256
+from supermimic.artifacts import sha256, snapshot_file
+from supermimic.deployment.evidence import read_json_evidence
 from supermimic.deployment.reference import MotionReference as MotionReference
 from supermimic.deployment.reference import gravity as gravity
 from supermimic.deployment.reference import heading_error as heading_error
@@ -46,15 +49,30 @@ class ObservationHistory:
 
 
 class PolicyRunner:
-    def __init__(self, bundle: Path):
-        self.contract = json.loads((bundle / "contract.json").read_text())
+    def __init__(self, bundle: Path, *, _model_snapshot: Path | None = None):
+        self.contract, self.contract_sha256 = read_json_evidence(bundle / "contract.json")
         c = self.contract
         validate_contract(c)
-        for name in ("policy.ts", "model.mjb"):
-            if sha256(bundle / name) != c["files"][name]:
-                raise ValueError(f"Bundle hash mismatch: {name}")
+        policy_sha256 = c["files"]["policy.ts"]
+        with (bundle / "policy.ts").open("rb", buffering=0) as source:
+            size = os.fstat(source.fileno()).st_size
+            # Check the archive before allocating its bytes. Read from the
+            # same descriptor and verify the exact bytes passed to TorchScript.
+            if hashlib.file_digest(source, "sha256").hexdigest() != policy_sha256:
+                raise ValueError("Bundle hash mismatch: policy.ts")
+            source.seek(0)
+            policy = source.read(size)
+            if hashlib.sha256(policy).hexdigest() != policy_sha256:
+                raise ValueError("Bundle policy changed in place during loading")
+        model_path = bundle / "model.mjb"
+        model_sha256 = c["files"]["model.mjb"]
+        if _model_snapshot is None:
+            if sha256(model_path) != model_sha256:
+                raise ValueError("Bundle hash mismatch: model.mjb")
+        else:
+            snapshot_file(model_path, _model_snapshot, expected_sha256=model_sha256)
         torch.set_num_threads(1)
-        self.actor = torch.jit.load(str(bundle / "policy.ts"), map_location="cpu").eval()
+        self.actor = torch.jit.load(BytesIO(policy), map_location="cpu").eval()
         self.history = ObservationHistory(c["history"])
         self.default_q = np.array(c["default_joint_pos"], dtype=np.float32)
         self.scale = np.array(c["action_scale"], dtype=np.float32)
@@ -64,7 +82,6 @@ class PolicyRunner:
         self.history.reset()
         self.previous_action.fill(0)
 
-    @torch.inference_mode()
     def act(
         self,
         q: np.ndarray,
@@ -73,12 +90,23 @@ class PolicyRunner:
         angular_velocity_body: np.ndarray,
         goal: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray]:
+        return self._act_with_gravity(q, qd, gravity(root_quat), angular_velocity_body, goal)
+
+    @torch.inference_mode()
+    def _act_with_gravity(
+        self,
+        q: np.ndarray,
+        qd: np.ndarray,
+        projected_gravity: np.ndarray,
+        angular_velocity_body: np.ndarray,
+        goal: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
         observation = np.concatenate(
             [
                 q - self.default_q,
                 qd,
                 angular_velocity_body,
-                gravity(root_quat),
+                projected_gravity,
                 self.previous_action,
             ]
         )

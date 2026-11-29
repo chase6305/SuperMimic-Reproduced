@@ -11,13 +11,18 @@ import mujoco
 import numpy as np
 import torch
 
-from supermimic.artifacts import sha256, write_json
+from supermimic.artifacts import sha256, stage_bundle, write_json
 from supermimic.checkpoints import policy_from_checkpoint, read_checkpoint
 from supermimic.deployment.contract import build_model_and_contract
 from supermimic.interfaces import observation_dim
 
 
 def export_policy(checkpoint: Path, output: Path) -> dict:
+    with stage_bundle(output) as staged:
+        return _build_policy_bundle(checkpoint, staged)
+
+
+def _build_policy_bundle(checkpoint: Path, output: Path) -> dict:
     torch.set_num_threads(1)
     loaded = read_checkpoint(checkpoint, fingerprint=True)
     ck = loaded.data
@@ -59,7 +64,10 @@ def export_policy(checkpoint: Path, output: Path) -> dict:
             worst = max(worst, float((actual - reference).abs().max()))
     output.mkdir(parents=True, exist_ok=False)
     traced.save(str(output / "policy.ts"))
-    mujoco.mj_saveModel(model, str(output / "model.mjb"))
+    model_path = output / "model.mjb"
+    mujoco.mj_saveModel(model, str(model_path))
+    if model_path.stat().st_size != mujoco.mj_sizeModel(model):
+        raise OSError("MuJoCo saved an incomplete binary model")
     licenses = Path(__file__).parents[1] / "licenses"
     for path in licenses.glob("*.txt"):
         shutil.copyfile(path, output / path.name)

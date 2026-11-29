@@ -152,7 +152,9 @@ class G1Kinematics:
         return self.body_names.index(name)
 
     def body_indices(self, names) -> torch.Tensor:
-        return torch.tensor([self.body_names.index(n) for n in names], device=self.device)
+        return torch.tensor(
+            [self.body_names.index(n) for n in names], dtype=torch.long, device=self.device
+        )
 
     # ------------------------------------------------------------------ core
 
@@ -220,8 +222,14 @@ class G1Kinematics:
             out["ang_vel"] = torch.stack(ang, dim=-2)
         return out
 
-    def forward(self, qpos: torch.Tensor, qvel: torch.Tensor | None = None):
-        """Depth-batched FK; same body ordering and autograd semantics as the serial reference."""
+    def forward(
+        self, qpos: torch.Tensor, qvel: torch.Tensor | None = None, *,
+        output_order: torch.Tensor | None = None,
+    ):
+        """Evaluate FK by depth, returning MuJoCo body order by default.
+
+        A supplied output order indexes the concatenated depth groups.
+        """
         batch = qpos.shape[:-1]
         positions = [qpos[..., None, :3]]
         quaternions = [quat_normalize(qpos[..., None, 3:7])]
@@ -255,14 +263,15 @@ class G1Kinematics:
                 )
             positions.append(pos)
             quaternions.append(quat)
+        order = self.body_order if output_order is None else output_order
         result = {
-            "pos": torch.cat(positions, dim=-2).index_select(-2, self.body_order),
-            "quat": torch.cat(quaternions, dim=-2).index_select(-2, self.body_order),
+            "pos": torch.cat(positions, dim=-2).index_select(-2, order),
+            "quat": torch.cat(quaternions, dim=-2).index_select(-2, order),
         }
         if qvel is not None:
             result.update(
-                lin_vel=torch.cat(linear, dim=-2).index_select(-2, self.body_order),
-                ang_vel=torch.cat(angular, dim=-2).index_select(-2, self.body_order),
+                lin_vel=torch.cat(linear, dim=-2).index_select(-2, order),
+                ang_vel=torch.cat(angular, dim=-2).index_select(-2, order),
             )
         return result
 
