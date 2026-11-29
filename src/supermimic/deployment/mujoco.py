@@ -11,7 +11,7 @@ import mujoco
 import numpy as np
 
 from supermimic.artifacts import sha256, snapshot_file, write_json
-from supermimic.data.schema import validate_motion
+from supermimic.data.schema import validate_motion_headers
 from supermimic.deployment.core import MotionReference, PolicyRunner, gravity, rotation
 from supermimic.deployment.trajectory import PHYSICAL_CONTACT_COLUMNS
 from supermimic.deployment.validation import validate_model_contract
@@ -104,9 +104,11 @@ def deploy(
         pinned_model.unlink()
         validate_model_contract(model, c)
         motion = Path(motion)
-        validate_motion(motion)
         pinned_motion = Path(temporary) / motion.name
-        motion_sha256 = snapshot_file(motion, pinned_motion)
+        motion_sha256 = snapshot_file(
+            motion, pinned_motion,
+            validate_headers=validate_motion_headers,
+        )
         return _deploy(
             runner,
             model,

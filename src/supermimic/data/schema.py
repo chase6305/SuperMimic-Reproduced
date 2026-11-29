@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, BinaryIO
 
 import numpy as np
 
@@ -77,6 +77,28 @@ def _inspect_headers(data, path: Path) -> dict[str, np.dtype]:
 
 
 @contextmanager
+def _motion_archive(stream, path, max_uncompressed_bytes):
+    with zipfile.ZipFile(stream) as archive:
+        entries = archive.infolist()
+        unpacked = sum(info.file_size for info in entries)
+        if unpacked > max_uncompressed_bytes:
+            raise ValueError(f"Motion exceeds per-clip unpacked byte budget: {path}")
+        if len({entry.filename for entry in entries}) != len(entries):
+            raise ValueError(f"Duplicate NPZ entries: {path}")
+    stream.seek(0)
+    with np.load(stream, allow_pickle=False) as data:
+        yield data, _inspect_headers(data, path), unpacked
+
+
+def validate_motion_headers(
+    stream: BinaryIO, path: Path, *, max_uncompressed_bytes: int = 512 * 1024**2
+) -> None:
+    """Check the ZIP budget and required array headers on an already opened file."""
+    with _motion_archive(stream, path, max_uncompressed_bytes):
+        pass
+
+
+@contextmanager
 def _opened_motion(path, *, expected_fps, max_uncompressed_bytes, plan=None):
     path = Path(path)
     if plan is not None and path.absolute() != plan.path:
@@ -85,16 +107,7 @@ def _opened_motion(path, *, expected_fps, max_uncompressed_bytes, plan=None):
         identity = _identity(stream)
         if plan is not None and identity != plan.identity:
             raise RuntimeError(f"Motion publication changed since inspection: {path}")
-        with zipfile.ZipFile(stream) as archive:
-            entries = archive.infolist()
-            unpacked = sum(info.file_size for info in entries)
-            if unpacked > max_uncompressed_bytes:
-                raise ValueError(f"Motion exceeds per-clip unpacked byte budget: {path}")
-            if len({entry.filename for entry in entries}) != len(entries):
-                raise ValueError(f"Duplicate NPZ entries: {path}")
-        stream.seek(0)
-        with np.load(stream, allow_pickle=False) as data:
-            dtypes = _inspect_headers(data, path)
+        with _motion_archive(stream, path, max_uncompressed_bytes) as (data, dtypes, unpacked):
             if plan is None:
                 info = _validate_arrays(data, path, expected_fps=expected_fps)
             else:

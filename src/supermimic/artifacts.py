@@ -6,9 +6,10 @@ import hashlib
 import json
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
+from typing import BinaryIO
 
 
 def sha256(path: Path | str) -> str:
@@ -20,7 +21,11 @@ def sha256(path: Path | str) -> str:
 
 
 def snapshot_file(
-    source: Path | str, destination: Path | str, *, expected_sha256: str | None = None
+    source: Path | str,
+    destination: Path | str,
+    *,
+    expected_sha256: str | None = None,
+    validate_headers: Callable[[BinaryIO, Path], None] | None = None,
 ) -> str:
     """Publish a verified, read-only copy of one opened input inode.
 
@@ -29,6 +34,7 @@ def snapshot_file(
     digest always identifies the copied bytes. An in-place rewrite is rejected.
     The destination appears only after verification; a failed copy leaves any
     existing destination intact. Memory use is bounded independently of input size.
+    A header validator can reject the opened file before copying its contents.
     """
     source, destination = Path(source), Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -36,6 +42,9 @@ def snapshot_file(
     try:
         with source.open("rb") as reader:
             initial = os.fstat(reader.fileno())
+            if validate_headers is not None:
+                validate_headers(reader, source)
+                reader.seek(0)
             fd, name = tempfile.mkstemp(
                 prefix="." + destination.name, suffix=".tmp", dir=destination.parent
             )

@@ -280,7 +280,10 @@ def test_cli_deploy_reserves_output_before_recording_resources(tmp_path, monkeyp
 
 def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monkeypatch):
     motion = tmp_path / "motion.npz"
-    motion.write_bytes(b"selected motion bytes")
+    make_motion(motion)
+    original = motion.read_bytes()
+    replacement = tmp_path / "replacement.npz"
+    replacement.write_bytes(b"new publication")
     output = tmp_path / "not-created/rollout"
     model = object()
     runner = SimpleNamespace(contract={"packages": {"mujoco": "test-version"}})
@@ -296,7 +299,13 @@ def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monk
 
     monkeypatch.setattr(runtime, "PolicyRunner", fake_runner)
     monkeypatch.setattr(runtime, "validate_model_contract", lambda model, contract: None)
-    monkeypatch.setattr(runtime, "validate_motion", lambda path: {"frames": 20})
+    validate_headers = runtime.validate_motion_headers
+
+    def replace_after_validation(stream, path):
+        validate_headers(stream, path)
+        replacement.replace(path)
+
+    monkeypatch.setattr(runtime, "validate_motion_headers", replace_after_validation)
     snapshots = []
 
     def fail_after_snapshot(
@@ -305,11 +314,12 @@ def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monk
     ):
         assert _output_reserved is False
         assert actual_runner is runner and actual_model is model
-        assert motion_sha256 == sha256(motion)
+        assert motion_sha256 == hashlib.sha256(original).hexdigest()
         assert actual_output == output and steps == 4 and viewer is False
         snapshots.append(Path(pinned_motion))
         assert Path(pinned_motion) != motion
-        assert Path(pinned_motion).read_bytes() == motion.read_bytes()
+        assert Path(pinned_motion).read_bytes() == original
+        assert motion.read_bytes() == b"new publication"
         raise RuntimeError("consumer failed")
 
     monkeypatch.setattr(runtime, "_deploy", fail_after_snapshot)
