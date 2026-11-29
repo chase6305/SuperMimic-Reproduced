@@ -329,7 +329,7 @@ def test_contact_rows_accumulate_in_native_order_and_clear_previous_sample(monke
         out[3:] = 0
 
     monkeypatch.setattr(runtime.mujoco, "mj_contactForce", contact_force)
-    row, scratch = np.empty(13), np.empty(6)
+    row, scratch = np.empty(13), runtime._ContactBatch()
     runtime._record_contact_row(None, data, {5}, {2: 0, 3: 1}, scratch, row)
 
     assert calls == [0, 1, 2, 3]
@@ -342,6 +342,22 @@ def test_contact_rows_accumulate_in_native_order_and_clear_previous_sample(monke
     data.contact = SimpleNamespace(geom=np.empty((0, 2)), frame=np.empty((0, 9)), dist=[])
     runtime._record_contact_row(None, data, {5}, {2: 0, 3: 1}, scratch, row)
     np.testing.assert_array_equal(row, [0.025, *([0] * 12)])
+
+    calls.clear()
+    data.time = 0.03
+    data.ncon = 23
+    larger_geom = np.tile([2, 3], (23, 1))
+    floor_ids = [1, 17, 22]
+    larger_geom[floor_ids] = [5, 2]
+    data.contact = SimpleNamespace(
+        geom=larger_geom,
+        frame=np.tile(np.eye(3).reshape(1, 9), (23, 1)),
+        dist=np.zeros(23),
+    )
+    applied = {1: (1e16, 0, 0), 17: (1, 0, 0), 22: (-1e16, 0, 0)}
+    runtime._record_contact_row(None, data, {5}, {2: 0, 3: 1}, scratch, row)
+    assert calls == floor_ids
+    np.testing.assert_array_equal(row, [0.03, *([0] * 11), 23])
 
 
 def test_recording_budget_uses_model_decimation_before_allocation(tmp_path, monkeypatch):

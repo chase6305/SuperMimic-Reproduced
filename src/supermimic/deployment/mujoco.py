@@ -19,32 +19,67 @@ from supermimic.interfaces import ACT_DIM
 from supermimic.runtime import source_manifest
 
 
-def _record_contact_row(model, data, floor_geoms, foot_sides, local_force, row):
-    """Record current solver forces in contact order before any further stepping."""
-    row[0] = data.time
-    forces = row[1:10].reshape(3, 3)
-    forces.fill(0)
-    nonfoot_count = 0
-    max_depth = 0.0
+class _ContactBatch:
+    def __init__(self) -> None:
+        self.reserve(16)
+
+    def reserve(self, capacity: int) -> None:
+        self.local = np.empty((capacity, 6))
+        self.local_rows = tuple(self.local)
+        self.indices = np.empty(capacity, dtype=np.intp)
+        self.sides = np.empty(capacity, dtype=np.intp)
+        self.world = np.empty((capacity, 3))
+
+
+def _record_contact_row(model, data, floor_geoms, foot_sides, batch, row):
+    """Record current solver forces before stepping, with sums in contact order."""
+    count = data.ncon
+    row.fill(0)
+    row[0], row[12] = data.time, count
+    if not count:
+        return
+    capacity = len(batch.local_rows)
+    if count > capacity:
+        batch.reserve(max(count, 2 * capacity))
+
     contacts = data.contact
-    world_from_contact = contacts.frame.reshape(-1, 3, 3).transpose(0, 2, 1)
-    distances = contacts.dist
-    linear_force = local_force[:3]
+    reversed_or_nonfoot = []
+    ground_count = 0
     for contact_id, (one, two) in enumerate(contacts.geom.tolist()):
         one_is_floor, two_is_floor = one in floor_geoms, two in floor_geoms
         if not (one_is_floor or two_is_floor):
             continue
-        mujoco.mj_contactForce(model, data, contact_id, local_force)
-        world_force = world_from_contact[contact_id] @ linear_force
         other = two if one_is_floor else one
-        if two_is_floor:
-            world_force = -world_force
         side = foot_sides.get(other, 2)
-        forces[side] += world_force
-        if side == 2:
-            nonfoot_count += int(np.linalg.norm(world_force) > 1e-3)
-            max_depth = max(max_depth, float(-distances[contact_id]))
-    row[10:] = nonfoot_count, max_depth, data.ncon
+        batch.indices[ground_count] = contact_id
+        batch.sides[ground_count] = side
+        nonfoot = side == 2
+        if two_is_floor or nonfoot:
+            reversed_or_nonfoot.append((ground_count, contact_id, two_is_floor, nonfoot))
+        mujoco.mj_contactForce(model, data, contact_id, batch.local_rows[ground_count])
+        ground_count += 1
+    if not ground_count:
+        return
+
+    frames = contacts.frame.reshape(-1, 3, 3).transpose(0, 2, 1)
+    if ground_count != count:
+        frames = frames[batch.indices[:ground_count]]
+    world = batch.world[:ground_count]
+    np.matmul(frames, batch.local[:ground_count, :3, None], out=world[:, :, None])
+    if reversed_or_nonfoot:
+        distances = contacts.dist
+        nonfoot_count = 0
+        max_depth = 0.0
+        for index, contact_id, invert, nonfoot in reversed_or_nonfoot:
+            if invert:
+                world[index] = -world[index]
+            if nonfoot:
+                nonfoot_count += int(np.linalg.norm(world[index]) > 1e-3)
+                max_depth = max(max_depth, float(-distances[contact_id]))
+        row[10], row[11] = nonfoot_count, max_depth
+
+    # Unbuffered addition keeps repeated foot indices in the solver's order.
+    np.add.at(row[1:10].reshape(3, 3), batch.sides[:ground_count], world)
 
 
 def deploy(
@@ -158,7 +193,7 @@ def _deploy(
         for geom, body in enumerate(model.geom_bodyid)
         if body in side_by_body
     }
-    local_force = np.empty(6)
+    contact_batch = _ContactBatch()
     warnings = data.warning.number
     bad_qpos = mujoco.mjtWarning.mjWARN_BADQPOS
     bad_qvel = mujoco.mjtWarning.mjWARN_BADQVEL
@@ -205,7 +240,7 @@ def _deploy(
                             "MuJoCo reported invalid state/acceleration; rollout rejected"
                         )
                     _record_contact_row(
-                        model, data, floors, foot_sides, local_force, contacts[contact_steps]
+                        model, data, floors, foot_sides, contact_batch, contacts[contact_steps]
                     )
                     contact_steps += 1
                 mujoco.mj_forward(model, data)
