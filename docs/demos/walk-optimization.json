@@ -6713,6 +6713,245 @@
       },
       "applied_control_edits": 25,
       "max_control_edit_rad": 0.09500002861022949
+    },
+    "fixed_initial_state_perturbations": {
+      "motion_sha256": "3066377ecef404353290adc7f0d8e423e30d4de9d262ca096c4a583de59cfbc7",
+      "perturbation_plan_sha256": "a822f7cb5a0b5e73fd92e987ab911067b159dcde83796d352813a7f5493c936e",
+      "paired_proof_sha256": "9023b763d4063abc19d4aacea0bd981c71b725305a0c54c9ed7aec8683baa1b5",
+      "controls_requested": 1000,
+      "initial_perturbation_units": [
+        "dx_m",
+        "dy_m",
+        "z_lift_m",
+        "vx_m_s",
+        "vy_m_s",
+        "pitch_deg",
+        "roll_deg"
+      ],
+      "aggregate": {
+        "calibrated": {
+          "cases_with_zero_nonfoot_force": 2,
+          "median_controls": 710.5,
+          "median_controls_before_nonfoot_load": 700.5,
+          "minimum_clean_controls": 511
+        },
+        "longer_dwell": {
+          "cases_with_zero_nonfoot_force": 0,
+          "median_controls": 709.5,
+          "median_controls_before_nonfoot_load": 702.0,
+          "minimum_clean_controls": 511
+        }
+      },
+      "cases": {
+        "left": {
+          "initial_perturbation": [
+            -0.018,
+            0.025,
+            0.012,
+            -0.04,
+            0.07,
+            1.0,
+            -1.3
+          ],
+          "motion_sha256": "f9b4f229848332abe62f293659ec19ca5ce4b2dfdba83dec654d0508a34e1882",
+          "results": {
+            "calibrated": {
+              "steps": 723,
+              "nonfoot_ground_force_substeps": 0,
+              "trajectory_sha256": "95376e77f0783eb7ca9f41d37c7ad45b4c346a6c52ca3017d09a19ca23880687",
+              "controls_before_any_nonfoot_ground_force": 723
+            },
+            "longer_dwell": {
+              "steps": 745,
+              "nonfoot_ground_force_substeps": 17,
+              "trajectory_sha256": "ee51166ebe2d096a94d969db143c73515b26034ecfce51b2eeae6d482dd127f1",
+              "controls_before_any_nonfoot_ground_force": 714
+            }
+          }
+        },
+        "right": {
+          "initial_perturbation": [
+            0.019,
+            -0.024,
+            0.012,
+            0.04,
+            -0.07,
+            -1.0,
+            1.3
+          ],
+          "motion_sha256": "970ce01a826a0481f2309dcfc7bb2f5f44f32bc5fcd364d2787b180ec0cd3a21",
+          "results": {
+            "calibrated": {
+              "steps": 719,
+              "nonfoot_ground_force_substeps": 23,
+              "trajectory_sha256": "762d0f336754c20e9b6013c110438fad1af342e849cf939b29aaf2d721655196",
+              "controls_before_any_nonfoot_ground_force": 712
+            },
+            "longer_dwell": {
+              "steps": 706,
+              "nonfoot_ground_force_substeps": 9,
+              "trajectory_sha256": "a1b59e90f921268516ca48552f2a091220844fb0ce13ec5f104c7f67e2d023b3",
+              "controls_before_any_nonfoot_ground_force": 702
+            }
+          }
+        },
+        "forward": {
+          "initial_perturbation": [
+            0.03,
+            0.007,
+            0.008,
+            0.055,
+            0.025,
+            1.6,
+            0.45
+          ],
+          "motion_sha256": "e01851a907c215cf18d3578eea95e595798a3fc92970ee2f8136883ddde5ea71",
+          "results": {
+            "calibrated": {
+              "steps": 682,
+              "nonfoot_ground_force_substeps": 0,
+              "trajectory_sha256": "9042c8e75a9053aa17f52ed6a3f393a9eb56e3d60e40f67696fb37c6e76fb450",
+              "controls_before_any_nonfoot_ground_force": 682
+            },
+            "longer_dwell": {
+              "steps": 702,
+              "nonfoot_ground_force_substeps": 11,
+              "trajectory_sha256": "fa57014509633ec5ba3292a602e550feaadd06bd21a0308a4522003d2d3d44c2",
+              "controls_before_any_nonfoot_ground_force": 699
+            }
+          }
+        },
+        "backward": {
+          "initial_perturbation": [
+            -0.027,
+            -0.009,
+            0.008,
+            -0.055,
+            -0.025,
+            -1.6,
+            -0.45
+          ],
+          "motion_sha256": "a7abbf699a0dfbacb1146b53996ccf61e15adf032a82613e1954660fd21d1a16",
+          "results": {
+            "calibrated": {
+              "steps": 715,
+              "nonfoot_ground_force_substeps": 30,
+              "trajectory_sha256": "67c90a7bb3bacd56ad2c01d48a6f699d04c2d1eaec50a7aa23c65cbd3b9fdf4a",
+              "controls_before_any_nonfoot_ground_force": 702
+            },
+            "longer_dwell": {
+              "steps": 749,
+              "nonfoot_ground_force_substeps": 9,
+              "trajectory_sha256": "c03c4830505111baa48ba5dbda525bcd11f3e589fa712692de0a7430b77f73f5",
+              "controls_before_any_nonfoot_ground_force": 745
+            }
+          }
+        },
+        "velocity-positive": {
+          "initial_perturbation": [
+            0.0,
+            0.0,
+            0.0,
+            0.06,
+            -0.055,
+            0.0,
+            0.0
+          ],
+          "motion_sha256": "9fdc0916a1b69cd95ae19fff1a520d9a3761f0fb709f06ec370993a519075ac2",
+          "results": {
+            "calibrated": {
+              "steps": 706,
+              "nonfoot_ground_force_substeps": 21,
+              "trajectory_sha256": "7d867ed85ccec7d5d330559c201cf412b9f8948ca3c53410dcc5cc9a32d8172c",
+              "controls_before_any_nonfoot_ground_force": 699
+            },
+            "longer_dwell": {
+              "steps": 713,
+              "nonfoot_ground_force_substeps": 34,
+              "trajectory_sha256": "cbaf674ccc4cdb6f652982c10de7876bb50adf6d69db6d2dffb903a209504ef5",
+              "controls_before_any_nonfoot_ground_force": 702
+            }
+          }
+        },
+        "velocity-opposed": {
+          "initial_perturbation": [
+            0.0,
+            0.0,
+            0.0,
+            -0.06,
+            0.055,
+            0.0,
+            0.0
+          ],
+          "motion_sha256": "f34a8967d2f9e39fd28559b05063a7dfca3b6aaa80c24c902c7bbaf223101ebf",
+          "results": {
+            "calibrated": {
+              "steps": 515,
+              "nonfoot_ground_force_substeps": 5,
+              "trajectory_sha256": "b47dc9445091002a3ca261711b711fc398bc3416638028ce783238542952379c",
+              "controls_before_any_nonfoot_ground_force": 511
+            },
+            "longer_dwell": {
+              "steps": 515,
+              "nonfoot_ground_force_substeps": 5,
+              "trajectory_sha256": "b47dc9445091002a3ca261711b711fc398bc3416638028ce783238542952379c",
+              "controls_before_any_nonfoot_ground_force": 511
+            }
+          }
+        }
+      }
+    },
+    "lateral_stability_training_diagnostic": {
+      "score_sha256": "b3d704f587ce93e6f60c7678e95effd2b069a36b1a8a0fa67dc822da910ff29f",
+      "candidates": [
+        {
+          "steps": 750,
+          "nonfoot_ground_force_substeps": 0,
+          "trajectory_sha256": "2ccd5964c95c498826cebe56e03fa914061c81323620e28eec80281d049bca07",
+          "checkpoint_sha256": "e1fc3af6e7e1b2f5ad59f5ceec2d5544b0712713160f35fe6c7083e9ec9a4f32",
+          "same_nominal_trajectory_as_frozen_actor": true,
+          "additional_complete_independent_clip": false
+        },
+        {
+          "steps": 749,
+          "nonfoot_ground_force_substeps": 0,
+          "trajectory_sha256": "236422a46c99ab08e51025d65651576a71db22e543d42ae8cff5aeec6d32a5fa",
+          "checkpoint_sha256": "f1304b166f5a1d902334031782d267a00b7142830e0498f05f0a9700543d0bac",
+          "same_nominal_trajectory_as_frozen_actor": true,
+          "additional_complete_independent_clip": false
+        },
+        {
+          "steps": 749,
+          "nonfoot_ground_force_substeps": 3,
+          "trajectory_sha256": "c45f1b58fbf18c8512e910134a7bfdd75d4cdb1e269c3ccf37b3e1ae54b7f286",
+          "checkpoint_sha256": "a32342502a90967f55a33963f6ef6f72a1f8a42da662229fae232621094457f8",
+          "same_nominal_trajectory_as_frozen_actor": true,
+          "additional_complete_independent_clip": false
+        }
+      ]
+    },
+    "native_target_slew_diagnostic": {
+      "proof_sha256": "bf637055f207f2450b0103b627d70ea382ad97ea7f1cdc546005490c70f34da6",
+      "candidates": {
+        "lateral": {
+          "steps": 758,
+          "nonfoot": 28,
+          "prefix_exact_controls": 679,
+          "frozen_motion_sha256": "3066377ecef404353290adc7f0d8e423e30d4de9d262ca096c4a583de59cfbc7",
+          "trajectory_sha256": "44e16bce304f3f5b944f0100866cd404f85f03043d89a030c4491a9ca1849ae8",
+          "total_edits": 53,
+          "max_applied_delta_rad": 0.9114820957183838
+        },
+        "all": {
+          "steps": 765,
+          "nonfoot": 39,
+          "prefix_exact_controls": 666,
+          "frozen_motion_sha256": "3066377ecef404353290adc7f0d8e423e30d4de9d262ca096c4a583de59cfbc7",
+          "trajectory_sha256": "3d54af1450fa8db517098946fb0b21a9e4f2fe2ea1b34a0c4d4ab22e5f27b3bf",
+          "total_edits": 69,
+          "max_applied_delta_rad": 5.223438262939453
+        }
+      }
     }
   }
 }
