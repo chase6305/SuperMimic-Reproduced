@@ -17,7 +17,7 @@ GIF 来自 Unitree G1 策略在 CPU MuJoCo 中生成的保存轨迹。渲染逐�
 
 恢复策略共享原策略的编码器和解码器主干。投影重力、角速度或平面锚点误差超过标准初始化的观测范围时，平滑混入续训的末层动作。标准初始化下复跑 600 秒，30,000 步轨迹与原策略逐字节一致。
 
-在 12 组事先锁定的独立扰动中，两种策略均完成 30 秒，非足部地面受力子步均为零。恢复策略最后 5 秒的平面 RMSE 中位数从 0.140 m 降到 0.095 m，最差值从 0.201 m 降到 0.170 m。7 组误差下降，5 组误差上升。使用导出脚本重建后，12 组开发扰动、12 组独立扰动及标准初始化共 25 条轨迹和评分与原结果一致。[完整指纹和逐组结果](manifest.json)
+在 12 组事先锁定的独立扰动中，两种策略均完成 30 秒，非足部地面受力子步均为零。恢复策略最后 5 秒的平面 RMSE 中位数从 0.140 m 降到 0.095 m，最差值从 0.201 m 降到 0.170 m。7 组误差下降，5 组误差上升。使用导出脚本重建后，12 组开发扰动、12 组独立扰动及标准初始化共 25 条轨迹和评分与原结果一致。同路径并发导出只发布一个完整包和对应的资源记录，错误检查点被拒绝后可在原路径重试。[完整指纹和逐组结果](manifest.json)
 
 ## 渲染验证
 
@@ -52,7 +52,7 @@ README 发布文件使用 Gifsicle 1.93 压缩。可直接播放 `walk-render.gi
 | 行走 | `runs/opt-7h/walk-final/mixed-compact-tempo-child-075/bundle` | `runs/opt-7h/walk-final/mixed-compact-tempo-child-075/deploy/trajectory.npz` |
 | 跳跃 | `exports/g1-tasks-20261117b/jump120/bundle` | `exports/g1-tasks-20261117b/jump120/evidence/trajectory.npz` |
 | 固定姿态保持 | `exports/g1-tasks-20261117c/stand-hold-600-reset040/bundle` | `exports/g1-tasks-20261117c/stand-hold-600-reset040/evidence/trajectory.npz` |
-| 固定姿态扰动恢复 | `runs/opt-18h/release-standing/repeat-published-source/bundle` | `runs/opt-18h/release-standing-final/runs/fresh-08/trajectory.npz` |
+| 固定姿态扰动恢复 | `runs/opt-18h/release-standing/concurrent-published-source/bundle` | `runs/opt-18h/release-standing-concurrent/runs/fresh-08/trajectory.npz` |
 | 舞蹈 | `exports/g1-tasks-20261117/dance-preview/bundle` | `exports/g1-tasks-20261117/dance-preview/evidence/trajectory.npz` |
 | 格斗 | `exports/g1-tasks-20261117/fight-preview/bundle` | `exports/g1-tasks-20261117/fight-preview/evidence/trajectory.npz` |
 

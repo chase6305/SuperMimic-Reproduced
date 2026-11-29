@@ -53,7 +53,9 @@ def recovery_actor(primary, secondary, contract):
     return StandingRecovery().eval()
 
 
-def export(base_bundle: Path, base_checkpoint: Path, recovery_checkpoint: Path, output: Path):
+def build_bundle(
+    base_bundle: Path, base_checkpoint: Path, recovery_checkpoint: Path, package: Path
+) -> None:
     import torch
 
     from supermimic.artifacts import sha256, snapshot_file, write_json
@@ -61,9 +63,6 @@ def export(base_bundle: Path, base_checkpoint: Path, recovery_checkpoint: Path, 
     from supermimic.deployment.core import PolicyRunner
     from supermimic.deployment.validation import validate_contract
 
-    output = output.expanduser().absolute()
-    if os.path.lexists(output):
-        raise FileExistsError(output)
     torch.set_num_threads(1)
     runner = PolicyRunner(base_bundle)
     contract = runner.contract
@@ -122,40 +121,30 @@ def export(base_bundle: Path, base_checkpoint: Path, recovery_checkpoint: Path, 
         "lower_bounds": LOWER_BOUNDS,
         "interval_width": BLEND_WIDTHS,
     }
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".stand-recovery-", dir=output.parent) as temporary:
-        package = Path(temporary) / "output"
-        bundle = package / "bundle"
-        bundle.mkdir(parents=True)
-        weights = package / "source-heads.pt"
-        write_checkpoint(
-            weights,
-            {
-                "nominal_policy": source,
-                "recovery_policy": alternate,
-                "config": nominal.data["config"],
-                "control_contract": nominal.data["control_contract"],
-                **evidence,
-            },
-        )
-        for name, digest in contract["files"].items():
-            if not name or Path(name).name != name or name in (".", ".."):
-                raise ValueError("Bundled filenames must be direct children")
-            if name != "policy.ts":
-                snapshot_file(base_bundle / name, bundle / name, expected_sha256=digest)
-        actor.save(str(bundle / "policy.ts"))
-        contract["files"]["policy.ts"] = sha256(bundle / "policy.ts")
-        contract["checkpoint_sha256"] = sha256(weights)
-        contract["standing_recovery_head"] = evidence
-        validate_contract(contract)
-        write_json(bundle / "contract.json", contract)
-        output.mkdir()
-        try:
-            os.replace(package, output)
-        except BaseException:
-            with suppress(OSError):
-                output.rmdir()
-            raise
+    bundle = package / "bundle"
+    bundle.mkdir(parents=True)
+    weights = package / "source-heads.pt"
+    write_checkpoint(
+        weights,
+        {
+            "nominal_policy": source,
+            "recovery_policy": alternate,
+            "config": nominal.data["config"],
+            "control_contract": nominal.data["control_contract"],
+            **evidence,
+        },
+    )
+    for name, digest in contract["files"].items():
+        if not name or Path(name).name != name or name in (".", ".."):
+            raise ValueError("Bundled filenames must be direct children")
+        if name != "policy.ts":
+            snapshot_file(base_bundle / name, bundle / name, expected_sha256=digest)
+    actor.save(str(bundle / "policy.ts"))
+    contract["files"]["policy.ts"] = sha256(bundle / "policy.ts")
+    contract["checkpoint_sha256"] = sha256(weights)
+    contract["standing_recovery_head"] = evidence
+    validate_contract(contract)
+    write_json(bundle / "contract.json", contract)
 
 
 def main():
@@ -165,14 +154,29 @@ def main():
     parser.add_argument("--recovery-checkpoint", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if os.path.lexists(args.output.expanduser()):
-        parser.error(f"Output already exists at {args.output}")
-
     from supermimic.cpu_resources import cpu_guard
     from supermimic.resources import ResourceLimits
 
-    with cpu_guard(args.output, limits=ResourceLimits(max_rss_gib=2)):
-        export(args.base_bundle, args.base_checkpoint, args.recovery_checkpoint, args.output)
+    output = args.output.expanduser().absolute()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # Claim the destination before either writer can open its resource report.
+        output.mkdir()
+    except FileExistsError:
+        parser.error(f"Output already exists at {args.output}")
+
+    try:
+        with TemporaryDirectory(prefix=".stand-recovery-", dir=output.parent) as temporary:
+            package = Path(temporary) / "output"
+            with cpu_guard(output, limits=ResourceLimits(max_rss_gib=2)):
+                build_bundle(
+                    args.base_bundle, args.base_checkpoint, args.recovery_checkpoint, package
+                )
+            os.replace(package, output)
+    except BaseException:
+        with suppress(OSError):
+            output.rmdir()
+        raise
 
 
 if __name__ == "__main__":
