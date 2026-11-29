@@ -58,7 +58,7 @@ README 发布文件使用 Gifsicle 1.93 压缩。可直接播放 `walk-render.gi
 
 [演示指纹](manifest.json)记录渲染参数，以及源 GIF、发布 GIF、解码像素、轨迹、部署结果、契约和检查点的 SHA-256。
 
-使用可信的原固定姿态检查点和恢复头检查点可以重建恢复推理包。下例中的检查点和复位参考为本地产物，复位偏移和初速度可在演示指纹中查看。
+使用可信的原固定姿态检查点和恢复头检查点可以重建恢复推理包。下例从本地原固定姿态参考生成第 8 组复位参考，只改动第 0 帧。12 组独立扰动参考均已用同一命令重建并核对文件指纹。各组初始偏移、速度和转角见 [演示指纹](manifest.json)。
 
 ```bash
 .venv/bin/python -I scripts/export_stand_recovery.py \
@@ -67,9 +67,23 @@ README 发布文件使用 Gifsicle 1.93 压缩。可直接播放 `walk-render.gi
   --recovery-checkpoint runs/opt-7h/walk-training/18h-standing-perturbed-recovery/training/ckpt_0019000.pt \
   --output runs/my-stand-recovery
 
+.venv/bin/python -I scripts/data/prepare_stand_perturbation.py \
+  --source exports/g1-tasks-20261117c/stand-hold-600-reset040/reference.npz \
+  --initialization -0.06426 -0.04394 0.02967 -0.16439 0.1502 -2.32041 1.9147 \
+  --output runs/my-stand-recovery/fresh-08.npz
+
 ./supermimic deploy --bundle runs/my-stand-recovery/bundle \
-  --motion runs/opt-18h/gated-standing-recovery/fresh/fresh-08/reference.npz \
+  --motion runs/my-stand-recovery/fresh-08.npz \
   --output runs/my-stand-recovery/fresh-08
+
+./supermimic render --bundle runs/my-stand-recovery/bundle \
+  --trajectory runs/my-stand-recovery/fresh-08/trajectory.npz \
+  --start-seconds 0 --seconds 5 --width 384 --fps 10 \
+  --output runs/my-stand-recovery/stand-recovery-render.gif
+
+gifsicle -O3 -Okeep-empty \
+  --output runs/my-stand-recovery/stand-recovery.gif \
+  runs/my-stand-recovery/stand-recovery-render.gif
 ```
 
 动作参考来源于 Ubisoft La Forge 的 LAFAN1 动作集及 Unitree 重定向版本。机器人和场景资产来自 Unitree 与固定版本的 mjlab。来源和许可见 [LAFAN1](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)、[Unitree 重定向版](https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset)和[机器人资产许可](../../src/supermimic/licenses/Unitree-BSD-3-Clause.txt)。
