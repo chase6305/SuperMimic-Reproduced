@@ -6631,6 +6631,88 @@
       "native_height_preview_sha256": "f279f3e44b3d6509a2087809ab0a815bfc8ce782f037c27466752957686751de",
       "native_height_preview_controls": 716,
       "native_height_preview_nonfoot_substeps": 25
+    },
+    "sustained_deep_training_time_warp": {
+      "training_provenance_sha256": "0dff8893ea8081b0a8a58c36632d89e3b3028e5da8c5c26cafaffda8ac220297",
+      "heldout_score_sha256": "730304453f256003d6ea29ec0cfd2170b7f766d23376c86693aec03f62a4e453",
+      "independent_score_sha256": "16349e795ec771e37071cb84a951bd16720ddbecff924bb18b815ed2cce797b4",
+      "training_variant_counts": [
+        149,
+        149,
+        202,
+        202
+      ],
+      "original_training_below_point442_m_frames": 58,
+      "training_variant_worst_lowest_sole_m": 0.010691722920272755,
+      "candidates": [
+        {
+          "steps": 745,
+          "nonfoot_ground_force_substeps": 13,
+          "joint_rmse_rad": 0.3250884038001459,
+          "trajectory_sha256": "129fe57a0601ab5ef2024c4692d0afd1487c2d91ab8ebe6c2f4543cbea25f875",
+          "checkpoint_sha256": "675654f294181ed112ec7c82696b314c58e00953db0d9660a1477f8fbf89b5ef",
+          "independent_native_steps": {
+            "walk1_subject2": 13065,
+            "walk2_subject3": 2427,
+            "walk3_subject4": 9760
+          }
+        },
+        {
+          "steps": 772,
+          "nonfoot_ground_force_substeps": 25,
+          "joint_rmse_rad": 0.3387755631400946,
+          "trajectory_sha256": "8a9817fcbd953368f5c066abbdbb5c4b2ea7231c960bf0002224df0b532f188a",
+          "checkpoint_sha256": "6aa7ac72720bcde883c54f0575ddd9118287648402fd3c180287918601208edf",
+          "independent_native_steps": {
+            "walk1_subject2": 13065,
+            "walk2_subject3": 2427,
+            "walk3_subject4": 9762
+          }
+        },
+        {
+          "steps": 774,
+          "nonfoot_ground_force_substeps": 0,
+          "joint_rmse_rad": 0.33240892718283926,
+          "trajectory_sha256": "ad4204862faad67f4b30d993008a2d7c6eb6596641f6565a91b92b2faaac89f3",
+          "checkpoint_sha256": "da617f4f47df58aa7a08dc9995d2b970ca5463025d9b94e42843a1bada87852d",
+          "independent_native_steps": {
+            "walk1_subject2": 13065,
+            "walk2_subject3": 2427,
+            "walk3_subject4": 9761
+          }
+        }
+      ]
+    },
+    "persistent_knee_and_pelvis_height_native_preview": {
+      "same_reference_native_proof_sha256": "c7a122f53866334368f4769123bb5e1a500f9520bb258e7c48a37ccf16f52ee3",
+      "extension_source_sha256": "81546021dcd6cad3f7f8aabb5495e9bcb38a7a5c84e53fb46c1e38f5029566ed",
+      "unchanged_standard_reference_trajectory": true,
+      "fixed_detector_persistence_s": 1.5,
+      "first_change_before_prefix_controls": 2364,
+      "steps": 2770,
+      "nonfoot_ground_force_substeps": 0,
+      "baseline_steps": 2768,
+      "same_original_evidence_while_disabled": true,
+      "full_pass_requires_additional_independent_reference": true,
+      "trajectory_sha256": "cefbc4c14ae3973da29664acb0a4b68f6e705b7bbff901fd691d2aab62ae484f",
+      "other_independent_references": {
+        "walk1_subject2": {
+          "steps": 13065,
+          "completed_motion": true,
+          "baseline_steps": 13065,
+          "nonfoot_ground_force_substeps": 0,
+          "trajectory_sha256": "c1be784d0eb9d31f0c1f54682eab832c9b780cf4031768295afa20ba4306c9ef"
+        },
+        "walk3_subject4": {
+          "steps": 9771,
+          "completed_motion": false,
+          "baseline_steps": 9771,
+          "nonfoot_ground_force_substeps": 23,
+          "trajectory_sha256": "e6508ce393b8b77f98d05228bba7a36b901c4a833a0c060e26e8dd0e821da76d"
+        }
+      },
+      "applied_control_edits": 25,
+      "max_control_edit_rad": 0.09500002861022949
     }
   }
 }
