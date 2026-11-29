@@ -45,10 +45,11 @@ def test_history_matches_training_including_reset():
     np.testing.assert_array_equal(flat, expected_reset[0].numpy())
 
 
-def make_motion(path):
+def make_motion(path, *, yaw_degrees=(0.0, 0.0)):
     raw = np.zeros((20, 36))
     raw[:, 2] = 0.78
-    raw[:, 6] = 1.0
+    yaw = np.deg2rad(np.linspace(*yaw_degrees, len(raw))) / 2
+    raw[:, 5], raw[:, 6] = np.sin(yaw), np.cos(yaw)
     raw[:, 0] = np.arange(20) * 0.01
     raw[:, 7:] = np.linspace(0.0, 0.2, 20)[:, None]
     motion = resample_motion(raw, 50, 50)

@@ -152,7 +152,11 @@ def _deploy(
     mujoco.mj_forward(model, data)
     projected_gravity = gravity(data.qpos[root_rotation])
     anchor_id = model.body("robot/" + c["anchor_body"]).id
-    anchor_targets = rotation(reference.anchor_quat) if c["anchor_obs"] else None
+    anchor_targets = (
+        np.ascontiguousarray(rotation(reference.anchor_quat).as_matrix()[:, :, :2])
+        if c["anchor_obs"]
+        else None
+    )
     actuator_order = np.asarray(c["actuator_joint_indices"], dtype=np.intp)
     goal_offset = c.get("first_goal_frame", 1)
     future_frames = c["future_frames"]
@@ -241,12 +245,11 @@ def _deploy(
                 if available < future_frames:
                     goal_rows[available:] = goal_rows[available - 1]
                 if anchor_targets is not None:
-                    world_to_anchor = rotation(data.xquat[anchor_id]).inv()
-                    goal[motion_goal_dim : motion_goal_dim + 3] = world_to_anchor.apply(
+                    world_to_anchor = data.xmat[anchor_id].reshape(3, 3).T
+                    goal[motion_goal_dim : motion_goal_dim + 3] = world_to_anchor @ (
                         reference.anchor_pos[frame] - data.xpos[anchor_id]
                     )
-                    relative = world_to_anchor * anchor_targets[frame]
-                    goal[motion_goal_dim + 3 :] = relative.as_matrix()[:, :2].reshape(-1)
+                    goal[motion_goal_dim + 3 :] = (world_to_anchor @ anchor_targets[frame]).reshape(-1)
                 if window is not None:
                     # A passive viewer can modify the state between controls.
                     projected_gravity = gravity(data.qpos[root_rotation])

@@ -400,6 +400,46 @@ def test_contact_rows_accumulate_in_native_order_and_clear_previous_sample(monke
     np.testing.assert_array_equal(row, [0.03, *([0] * 11), 23])
 
 
+def test_native_anchor_goal_uses_torso_coordinates(tmp_path):
+    from supermimic.deployment.contract import build_model_and_contract
+
+    model, contract = build_model_and_contract(history=3, future_frames=2, anchor_obs=True)
+    contract["checkpoint_sha256"] = "0" * 64
+    motion = tmp_path / "yawing-reference.npz"
+    make_motion(motion, yaw_degrees=(33.0, 49.0))
+    default_q = np.asarray(contract["default_joint_pos"], dtype=np.float32)
+    action = np.zeros(29, dtype=np.float32)
+    anchor_goals = []
+
+    def observe(q, qd, projected_gravity, angular_velocity, goal):
+        anchor_goals.append(goal[-9:].copy())
+        return action, default_q
+
+    runner = SimpleNamespace(
+        contract=contract,
+        contract_sha256="0" * 64,
+        default_q=default_q,
+        _act_with_gravity=observe,
+    )
+    output = tmp_path / "anchor-rollout"
+    evidence = runtime._deploy(runner, model, motion, sha256(motion), output, 3, False)
+    assert evidence["steps"] == 3
+    reference = runtime.MotionReference(motion, default_q)
+    torso = model.body("robot/torso_link").id
+    state = runtime.mujoco.MjData(model)
+    with np.load(output / "trajectory.npz", allow_pickle=False) as archive:
+        for goal, pose, frame in zip(
+            anchor_goals, archive["states"][:-1], archive["reference_frame"], strict=True
+        ):
+            state.qpos[:] = pose[:model.nq]
+            runtime.mujoco.mj_kinematics(model, state)
+            to_torso = runtime.rotation(state.xquat[torso]).inv()
+            delta = to_torso.apply(reference.anchor_pos[frame] - state.xpos[torso])
+            basis = (to_torso * runtime.rotation(reference.anchor_quat[frame])).as_matrix()[:, :2]
+            expected = np.concatenate((delta, basis.reshape(-1))).astype(np.float32)
+            np.testing.assert_allclose(goal, expected, atol=1e-7, rtol=2e-7)
+
+
 def test_recording_budget_uses_model_decimation_before_allocation(tmp_path, monkeypatch):
     torch.set_num_threads(1)
     cfg = PolicyCfg(encoder_hidden=(8,), decoder_hidden=(8,))
