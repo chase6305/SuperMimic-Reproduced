@@ -6281,6 +6281,152 @@
           "nonfoot_ground_force_substeps": 0
         }
       }
+    },
+    "asymmetric_knee_resume": {
+      "steps": 695,
+      "completed_motion": false,
+      "failure": "root_height",
+      "joint_rmse_rad": 0.3218654724607701,
+      "xy_rmse_m": 1.288242878481799,
+      "nonfoot_ground_force_substeps": 0,
+      "checkpoint_sha256": "477341f9503b9071c7a1806991241e1afe4ebb27e315bc4ebe39a04e54809687",
+      "trajectory_sha256": "7bd08c79a5ea99e8ce64a949c72f8bcaff518a9190edcf915aa9fe7e9302e52f",
+      "nominal_exact": true,
+      "score_file_sha256": "6b9d3452a6e83f35bbb7aef1f30a5c8fd0ba513d04f3794a6c01f215f1b8064d",
+      "independent_completion_steps": [
+        13065,
+        2427,
+        9749
+      ],
+      "additional_complete_independent_clip": false
+    },
+    "deeper_moving_reference": {
+      "geometry": {
+        "requested_max_drop_m": 0.126,
+        "target_pelvis_min_m": 0.38170318508148193,
+        "frame_count": 1235,
+        "changed_frames": 231,
+        "max_ankle_error_m": 0.006473463019944298,
+        "max_ankle_angle_rad": 0.03519308329426577,
+        "max_center_of_mass_xy_change_m": 0.01129101426815535,
+        "peak_added_joint_step_rad": 0.06800000000471022,
+        "peak_added_root_pitch_step_rad": 0.045000000039336685,
+        "peak_added_root_pitch_rad": 0.4799999999999999,
+        "nonfoot_depth_m": 0.0,
+        "contacts_over_4mm": 0,
+        "passes": true
+      },
+      "training_reference_sha256": "1c3ec7f7178f4857a68723d1f8ee4648cde970529df446f839e76b0a8dbe81cc",
+      "all_native_nominal_exact": true,
+      "native_nonfoot_gate_passed": false,
+      "native_duration_experiments": [
+        {
+          "steps": 779,
+          "completed_motion": false,
+          "failure": "root_tilt",
+          "joint_rmse_rad": 0.3601608218032931,
+          "xy_rmse_m": 1.4000786579307207,
+          "nonfoot_ground_force_substeps": 25,
+          "checkpoint_sha256": "9df7fc4796695e14c9e06002c88e3f1a5857a3e1d448ef873a1ced69d21a66ef",
+          "trajectory_sha256": "0a8ffe693b52be245c9af3e2e6a9e0227767803a70b2a2899494aeaf93d8ae9c"
+        },
+        {
+          "steps": 756,
+          "completed_motion": false,
+          "failure": "root_tilt",
+          "joint_rmse_rad": 0.33563917180157404,
+          "xy_rmse_m": 1.3704955493964404,
+          "nonfoot_ground_force_substeps": 37,
+          "checkpoint_sha256": "b8c204dfa3eb92ab0c3eed3c8ae9bea3dfb7154652540b2ebc7c85f9a6f49236",
+          "trajectory_sha256": "fae140b0d9ec93e9f5b74157c3c8558fe6525a60f00f90558b4526ed0cf93193"
+        },
+        {
+          "steps": 748,
+          "completed_motion": false,
+          "failure": "root_height",
+          "joint_rmse_rad": 0.3392802346326792,
+          "xy_rmse_m": 1.3475473007896412,
+          "nonfoot_ground_force_substeps": 43,
+          "checkpoint_sha256": "af28bcd9e2794fb8e62855d5fc5bc37e7d2b3eeacec3f9efbfe17d140785d6cb",
+          "trajectory_sha256": "1f590d7878709555362220996ac19f40fa363b0fad4c7e583d1479893df06c8b"
+        }
+      ],
+      "score_file_sha256": "3822568b4d1c81c1865bcff00df1e2145149316c5731eeb528f1a76debbd4f4f"
+    },
+    "native_walk_recovery_forecast": {
+      "standard_reference": {
+        "steps": 13065,
+        "baseline_steps": 13065,
+        "nonfoot": 0,
+        "failure": null,
+        "full_motion": true,
+        "same_trajectory": true,
+        "trajectory_sha256": "03c8f3b484c37a7907b7eba075955041fcc06a6715cd73521c873ebb25394848",
+        "rollout_result_sha256": "d55fcf8ffe69fad70874b20f0b1d9be32e2d554df5cb3d840151e9132896a54f",
+        "policy": "75e295eb981d6fd489de614e688ae1c5d726c5c26795195d9e4759f6437ea243",
+        "detector": {
+          "proposed": 0,
+          "applied": 0,
+          "evaluated": 0,
+          "max_delta_rad": 0.0
+        },
+        "new_complete_reference_required_for_promotion": true
+      },
+      "compact_independent_walk3": {
+        "steps": 9742,
+        "baseline_steps": 4915,
+        "nonfoot": 0,
+        "failure": "root_height",
+        "full_motion": false,
+        "same_trajectory": false,
+        "trajectory_sha256": "9aeac8d849d33bb1770158b0387900170d37483407395f0d0d43b649803f5614",
+        "rollout_result_sha256": "f421e6cc4be7b1f5fee8b321934c8ac070d1babc80ecdfca8d370520bfb91568",
+        "policy": "75e295eb981d6fd489de614e688ae1c5d726c5c26795195d9e4759f6437ea243",
+        "detector": {
+          "proposed": 17,
+          "applied": 15,
+          "evaluated": 102,
+          "max_delta_rad": 0.04500007629394531
+        },
+        "new_complete_reference_required_for_promotion": true
+      },
+      "mixed_independent_walk3": {
+        "steps": 4893,
+        "baseline_steps": 9771,
+        "nonfoot": 0,
+        "failure": "root_height",
+        "full_motion": false,
+        "same_trajectory": false,
+        "trajectory_sha256": "0e23359e536b15334647db9b2a9e95716433ed345576661ad6f9d64fbf2a8272",
+        "rollout_result_sha256": "7464e51c0ac38d84a4a6bfda2fe1b45d1948b0798d8b2d5bc1dd5faae3e4f020",
+        "policy": "a04de75dd81d700ab2d4a38acc9ff99bbbab927998274b6852c168b305c74174",
+        "detector": {
+          "proposed": 8,
+          "applied": 5,
+          "evaluated": 48,
+          "max_delta_rad": 0.04499995708465576
+        },
+        "new_complete_reference_required_for_promotion": true
+      },
+      "original_reference_clearance": {
+        "first_frame": 9742,
+        "exclusive_end_frame": 9985,
+        "tested_frames": 243,
+        "reference_sha256": "66869901e9b5a0515ad3637401c9fbc98ae99b6f7667ddbe178a2b2c8f6432dc",
+        "minimum_reference_pelvis_m": 0.04567839950323105,
+        "reference_frames_with_nonfoot_overlap_gt_4mm": 217,
+        "pelvis_overlap_frames": 186,
+        "peak_overlap_m": 0.11610518804316051,
+        "affected_bodies": {
+          "robot/right_knee_link": 29,
+          "robot/right_hip_yaw_link": 31,
+          "robot/right_hip_roll_link": 21,
+          "robot/pelvis": 186,
+          "robot/torso_link": 145,
+          "robot/left_shoulder_yaw_link": 60,
+          "robot/left_elbow_link": 57
+        }
+      }
     }
   }
 }
