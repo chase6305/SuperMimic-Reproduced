@@ -99,7 +99,9 @@ def validate_motion_headers(
 
 
 @contextmanager
-def _opened_motion(path, *, expected_fps, max_uncompressed_bytes, plan=None):
+def _opened_motion(
+    path, *, expected_fps, max_uncompressed_bytes, plan=None, collect=None,
+):
     path = Path(path)
     if plan is not None and path.absolute() != plan.path:
         raise ValueError(f"Motion plan belongs to a different path: {path}")
@@ -109,7 +111,10 @@ def _opened_motion(path, *, expected_fps, max_uncompressed_bytes, plan=None):
             raise RuntimeError(f"Motion publication changed since inspection: {path}")
         with _motion_archive(stream, path, max_uncompressed_bytes) as (data, dtypes, unpacked):
             if plan is None:
-                info = _validate_arrays(data, path, expected_fps=expected_fps)
+                info = _validate_arrays(
+                    data, path, expected_fps=expected_fps,
+                    collect=collect,
+                )
             else:
                 if abs(plan.info["fps"] - expected_fps) > 1e-4:
                     raise ValueError(f"Expected {expected_fps} Hz motion, got {plan.info['fps']}: {path}")
@@ -167,7 +172,30 @@ def validate_motion(
         return info
 
 
-def _validate_arrays(data, path: Path, *, expected_fps: float) -> dict:
+def load_motion_subset(
+    path: Path | str, body_names: tuple[str, ...], *,
+    expected_fps: float = 50.0, max_uncompressed_bytes: int = 512 * 1024**2,
+) -> tuple[dict[str, np.ndarray], dict]:
+    """Validate the motion, retaining joint arrays and the named bodies in caller order."""
+    arrays = {}
+
+    def collect(key, value, names):
+        if key in ("joint_pos", "joint_vel"):
+            arrays[key] = value
+        else:
+            indices = [names.index(name) for name in body_names]
+            arrays[key] = np.take(value, indices, axis=1)
+
+    with _opened_motion(
+        path, expected_fps=expected_fps, max_uncompressed_bytes=max_uncompressed_bytes,
+        collect=collect,
+    ) as (_, info, _, _, _):
+        return arrays, info
+
+
+def _validate_arrays(
+    data, path: Path, *, expected_fps: float, collect=None,
+) -> dict:
     if missing := _REQUIRED_FIELDS - set(data.files):
         raise ValueError(f"Missing motion fields {sorted(missing)}: {path}")
     fps_array = data["fps"]
@@ -205,6 +233,8 @@ def _validate_arrays(data, path: Path, *, expected_fps: float) -> dict:
             np.linalg.norm(value, axis=-1), 1, atol=2e-3
         ):
             raise ValueError(f"Non-unit wxyz body quaternions: {path}")
+        if collect is not None:
+            collect(key, value, names)
     return {
         "name": path.stem,
         "frames": frames,

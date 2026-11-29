@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from supermimic.data import schema
-from supermimic.data.schema import open_motion, validate_motion
+from supermimic.data.schema import load_motion_subset, open_motion, validate_motion
 from supermimic.interfaces import G1_BODY_NAMES, G1_JOINT_NAMES
 
 
@@ -53,7 +53,24 @@ def test_motion_unpack_budget_checked_before_arrays(tmp_path):
         validate_motion(path, max_uncompressed_bytes=100)
 
 
-@pytest.mark.parametrize("consumer", ["validate", "open"])
+def test_motion_subset_picks_body_order_after_validating_all_bodies(tmp_path):
+    path = tmp_path / "motion.npz"
+    positions = np.broadcast_to(np.arange(30)[None, :, None], (2, 30, 3)).astype(np.float64)
+    names = ("torso_link", "pelvis")
+    indices = [G1_BODY_NAMES.index(name) for name in names]
+    make_motion(path, frames=2, body_pos_w=positions)
+    selected, info = load_motion_subset(path, names)
+    assert tuple(info["body_names"]) == G1_BODY_NAMES
+    assert selected["body_pos_w"].dtype == positions.dtype
+    np.testing.assert_array_equal(selected["body_pos_w"], positions[:, indices])
+    missing = next(index for index in range(30) if index not in indices)
+    positions[0, missing, 0] = np.nan
+    make_motion(path, frames=2, body_pos_w=positions)
+    with pytest.raises(ValueError, match="Invalid body_pos_w"):
+        load_motion_subset(path, names)
+
+
+@pytest.mark.parametrize("consumer", ["validate", "open", "subset"])
 def test_atomic_replacement_keeps_admitted_archive_and_array_reads_together(
     tmp_path, monkeypatch, consumer
 ):
@@ -75,6 +92,9 @@ def test_atomic_replacement_keeps_admitted_archive_and_array_reads_together(
     monkeypatch.setattr(schema.np, "load", rotate_before_array_load)
     if consumer == "validate":
         info = validate_motion(path, max_uncompressed_bytes=budget)
+    elif consumer == "subset":
+        selected, info = load_motion_subset(path, ("pelvis",), max_uncompressed_bytes=budget)
+        assert selected["body_pos_w"].shape == (2, 1, 3)
     else:
         with open_motion(path, max_uncompressed_bytes=budget) as (data, info):
             assert data["joint_pos"].shape == (2, 29)

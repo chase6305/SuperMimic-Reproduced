@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from supermimic.data.schema import open_motion
+from supermimic.data.schema import load_motion_subset
 
 
 def rotation(q_wxyz: np.ndarray) -> Rotation:
@@ -31,20 +31,16 @@ def heading_error(actual_wxyz: np.ndarray, reference_wxyz: np.ndarray) -> np.nda
 
 class MotionReference:
     def __init__(self, path: Path, default_q: np.ndarray):
-        with open_motion(path) as (data, info):
-            self.info = info
-            self.body_names = info["body_names"].copy()
-            root = self.body_names.index("pelvis")
-            anchor = self.body_names.index("torso_link")
-            self.q = np.ascontiguousarray(data["joint_pos"])
-            self.qd = np.ascontiguousarray(data["joint_vel"])
-            bodies = [root, anchor]
-            positions = data["body_pos_w"][:, bodies].swapaxes(0, 1)
-            quaternions = data["body_quat_w"][:, bodies].swapaxes(0, 1)
-            self.root_pos, self.anchor_pos = map(np.ascontiguousarray, positions)
-            self.root_quat, self.anchor_quat = map(np.ascontiguousarray, quaternions)
-            self.root_lin = data["body_lin_vel_w"][:, root].copy()
-            self.root_ang = data["body_ang_vel_w"][:, root].copy()
+        data, self.info = load_motion_subset(path, ("pelvis", "torso_link"))
+        self.body_names = self.info["body_names"].copy()
+        self.q = np.ascontiguousarray(data["joint_pos"])
+        self.qd = np.ascontiguousarray(data["joint_vel"])
+        positions = data["body_pos_w"].swapaxes(0, 1)
+        quaternions = data["body_quat_w"].swapaxes(0, 1)
+        self.root_pos, self.anchor_pos = map(np.ascontiguousarray, positions)
+        self.root_quat, self.anchor_quat = map(np.ascontiguousarray, quaternions)
+        self.root_lin = data["body_lin_vel_w"][:, 0].copy()
+        self.root_ang = data["body_ang_vel_w"][:, 0].copy()
         self.frames = len(self.q)
         r = rotation(self.root_quat)
         # Same yaw extraction as yaw_quat: preserve heading, discard pitch/roll.
