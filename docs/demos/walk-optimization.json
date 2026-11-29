@@ -6480,6 +6480,89 @@
           "checkpoint_sha256": "9df7fc4796695e14c9e06002c88e3f1a5857a3e1d448ef873a1ced69d21a66ef"
         }
       ]
+    },
+    "bilateral_hip_clearance_loss": {
+      "hip_margin_m": 0.068,
+      "additional_penalty_weight": 3.5,
+      "provenance_sha256": "3f95d875b7d51d4beb7207a847d6a1f5c4f76792894de2f891a23db4f2c25cd3",
+      "short_rollout_score_sha256": "cd4a05bf3eba17f1236fe3d8015b3112ec96fcc1f8d40d852b534b62f13b1dc9",
+      "independent_score_sha256": "6a5e9cbfe48fbf22c66a67368553ba2867aef91c9983d5b565b27756f10a6e25",
+      "nominal_trajectory_exact_for_all_three": true,
+      "extra_complete_independent_reference": false,
+      "candidates": [
+        {
+          "checkpoint_sha256": "7e55f24957092982d6ec386d94ca3d2b3e11f9aabb12665a8ce82a6e86e8dbfa",
+          "trajectory_sha256": "0daed973d9c8528ad3a13895770c1756074651674d841c295998458072bdd502",
+          "steps": 700,
+          "nonfoot_ground_force_substeps": 0,
+          "joint_rmse_rad": 0.3207714561300145,
+          "independent": {
+            "walk1_subject2": {
+              "steps": 13065,
+              "completed_motion": true,
+              "nonfoot_ground_force_substeps": 0
+            },
+            "walk2_subject3": {
+              "steps": 2427,
+              "completed_motion": false,
+              "nonfoot_ground_force_substeps": 0
+            },
+            "walk3_subject4": {
+              "steps": 9753,
+              "completed_motion": false,
+              "nonfoot_ground_force_substeps": 0
+            }
+          }
+        },
+        {
+          "checkpoint_sha256": "142e540e2aa2dc940a6ab1ead40fe4ca0a86e52847048035eccc9ca276f36a48",
+          "trajectory_sha256": "d7f0fcc478403197f1b89fe290fcdf94b40aeca60e1b739352d12b909f67b95a",
+          "steps": 746,
+          "nonfoot_ground_force_substeps": 70,
+          "joint_rmse_rad": 0.33542797962859916,
+          "independent": {
+            "walk1_subject2": {
+              "steps": 13065,
+              "completed_motion": true,
+              "nonfoot_ground_force_substeps": 0
+            },
+            "walk2_subject3": {
+              "steps": 2427,
+              "completed_motion": false,
+              "nonfoot_ground_force_substeps": 0
+            },
+            "walk3_subject4": {
+              "steps": 9754,
+              "completed_motion": false,
+              "nonfoot_ground_force_substeps": 0
+            }
+          }
+        },
+        {
+          "checkpoint_sha256": "55494c85bf84974beafd8f2bbe357309a0ab07dedf04631fe7d285f23b8204f6",
+          "trajectory_sha256": "a1021244014a28b4dd97dfdbd1a3dab7aefcaaca2d4090cd342c9dd56dad0ac1",
+          "steps": 734,
+          "nonfoot_ground_force_substeps": 45,
+          "joint_rmse_rad": 0.328364206202614,
+          "independent": {
+            "walk1_subject2": {
+              "steps": 13065,
+              "completed_motion": true,
+              "nonfoot_ground_force_substeps": 0
+            },
+            "walk2_subject3": {
+              "steps": 2427,
+              "completed_motion": false,
+              "nonfoot_ground_force_substeps": 0
+            },
+            "walk3_subject4": {
+              "steps": 9753,
+              "completed_motion": false,
+              "nonfoot_ground_force_substeps": 0
+            }
+          }
+        }
+      ]
     }
   }
 }
