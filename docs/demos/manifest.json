@@ -533,6 +533,89 @@
         "identical_independent_references": 12,
         "existing_output_preserved": true,
         "invalid_step_budget_rejected": true
+      },
+      "wider_simulation_checks": {
+        "published_policy_completed_cases": 48,
+        "published_policy_nonfoot_ground_force_substeps": 0,
+        "changes_from_initial_12_case_scope": {
+          "initial_position_abs_bound_per_axis_m": 0.075,
+          "initial_velocity_abs_bound_per_axis_m_s": 0.18
+        },
+        "final_5s_xy_rmse_m": {
+          "first_16": {
+            "baseline": {
+              "completed": 16,
+              "nonfoot_substeps": 0,
+              "median_final_5s_xy_m": 0.09727468835838016,
+              "worst_final_5s_xy_m": 0.4189016847038314
+            },
+            "incumbent": {
+              "completed": 16,
+              "nonfoot_substeps": 0,
+              "median_final_5s_xy_m": 0.0918792209140612,
+              "worst_final_5s_xy_m": 0.2833234626857986
+            },
+            "candidate": {
+              "completed": 16,
+              "nonfoot_substeps": 0,
+              "median_final_5s_xy_m": 0.09241584572493755,
+              "worst_final_5s_xy_m": 0.14113718732085645
+            }
+          },
+          "separate_32": {
+            "incumbent": {
+              "completed": 32,
+              "nonfoot_ground_force_substeps": 0,
+              "median_m": 0.07152466602428365,
+              "worst_m": 0.23388535916746936,
+              "count": 32
+            },
+            "candidate": {
+              "completed": 32,
+              "nonfoot_ground_force_substeps": 0,
+              "median_m": 0.09373713732221037,
+              "worst_m": 0.31503380286695326,
+              "count": 32
+            }
+          },
+          "original_12_replay": {
+            "incumbent": {
+              "completed": 12,
+              "nonfoot_ground_force_substeps": 0,
+              "median_m": 0.09520398539217438,
+              "worst_m": 0.17028495265913873,
+              "count": 12
+            },
+            "candidate": {
+              "completed": 12,
+              "nonfoot_ground_force_substeps": 0,
+              "median_m": 0.08623490448368151,
+              "worst_m": 0.18096441401605898,
+              "count": 12
+            }
+          }
+        },
+        "follow_up_policy_passed_acceptance": false,
+        "follow_up_gate_results": {
+          "all_complete_no_nonfoot": true,
+          "previous_median_retained": true,
+          "previous_worst_retained": false,
+          "fresh_median_noninferior": false,
+          "fresh_worst_reduced": false,
+          "nominal_600s_exact": true
+        },
+        "predeclared_plans": [
+          {
+            "seed": 516024,
+            "plan_sha256": "21da23f0d58e9cef0fd1d1d9d03b1cab904f9ca9038bfd7dcd982a125163be6a",
+            "result_sha256": "3ce4033ee9ed45e99c4c5803132ee17bf598ed9f5b848eb8caac03d971559868"
+          },
+          {
+            "seed": 994810,
+            "plan_sha256": "caeb95802744808836e909d94834eaa692815dad5b20707ae877d20d3fc7812f",
+            "result_sha256": "db068c23ca4a591bb1997d4a4fb4b7c1a61d12daf4d1d92f8cb919e7da57437b"
+          }
+        ]
       }
     }
   },
