@@ -114,6 +114,7 @@ def test_compact_library_keeps_float32_intermediate_and_goal_bin_queries(
         def __init__(self, actual_model, *, device, dtype):
             assert actual_model is model and device == torch.device("cpu")
             assert dtype == torch.float32
+            self.body_order = torch.tensor([1, 0])
             constructed.append(self)
 
         def body_indices(self, names):
@@ -141,6 +142,27 @@ def test_compact_library_keeps_float32_intermediate_and_goal_bin_queries(
         assert library._ref[0, 7].item() == 1.0
         assert np.float16(1 + 2**-11 + 2**-25) != 1.0
     _assert_queries(library, expected.astype(np.float32), q0.numpy())
+
+
+@pytest.mark.parametrize(
+    "requested",
+    [(), ("right_wrist_yaw_link", "pelvis", "left_knee_link", "right_wrist_yaw_link")],
+)
+def test_compact_body_selection_preserves_order_and_empty_requests(tmp_path, requested):
+    library = MotionLibrary(_clips(tmp_path), requested, np.zeros(29), device="cpu", compact=True)
+    frames = torch.tensor([[6, 3], [0, 6]])
+    qpos, qvel = library.ref_qpos_qvel(frames)
+    all_bodies = library._fk(qpos, qvel)
+    indices = library._fk.body_indices(requested)
+    selected = library.bodies(frames)
+    for field, key in (
+        ("pos_w", "pos"),
+        ("quat_w", "quat"),
+        ("lin_vel_w", "lin_vel"),
+        ("ang_vel_w", "ang_vel"),
+    ):
+        expected = all_bodies[key].index_select(-2, indices)
+        torch.testing.assert_close(getattr(selected, field), expected, rtol=0, atol=0)
 
 
 @pytest.mark.parametrize("compact", [False, True])

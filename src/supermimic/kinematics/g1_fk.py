@@ -152,7 +152,9 @@ class G1Kinematics:
         return self.body_names.index(name)
 
     def body_indices(self, names) -> torch.Tensor:
-        return torch.tensor([self.body_names.index(n) for n in names], device=self.device)
+        return torch.tensor(
+            [self.body_names.index(n) for n in names], dtype=torch.long, device=self.device
+        )
 
     # ------------------------------------------------------------------ core
 
