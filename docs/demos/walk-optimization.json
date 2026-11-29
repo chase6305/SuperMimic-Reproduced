@@ -6144,5 +6144,92 @@
         ]
       }
     }
+  },
+  "low_posture_follow_up": {
+    "clock_hz": 50,
+    "heldout_reference_controls": 1000,
+    "heldout_reference": "walk2_subject3, start 164 s",
+    "heldout_motion_sha256": "3066377ecef404353290adc7f0d8e423e30d4de9d262ca096c4a583de59cfbc7",
+    "gated_action_head_baseline": {
+      "steps": 464,
+      "failure": "root_height",
+      "xy_rmse_m": 1.2071718524792574,
+      "joint_rmse_rad": 0.24562063802194314,
+      "nonfoot_ground_force_substeps": 0,
+      "trajectory_sha256": "f775e55e2bd4dc59c85bb8738edaab8c26fa7568a131c2e7f8f8ec64b5c01153",
+      "checkpoint_sha256": "9ac5f681928fffa54de7988a3eb430ca0621ca1c58a55475d105b160fd14f3b2"
+    },
+    "geometric_clearance_head": {
+      "steps": 684,
+      "failure": "root_height",
+      "xy_rmse_m": 1.374159266570078,
+      "joint_rmse_rad": 0.3267955479878169,
+      "nonfoot_ground_force_substeps": 0,
+      "trajectory_sha256": "7b1577a3ae32afb48a4e192791cef4730ff10a741fae1007610622968ae1909d",
+      "checkpoint_sha256": "8f3d835a3488ae5de649374f0729c17cf01a1d95bf395269a5de5b3a84b07b33"
+    },
+    "balanced_squat_resume": {
+      "steps": 693,
+      "failure": "root_height",
+      "xy_rmse_m": 1.2348292177066391,
+      "joint_rmse_rad": 0.33057597829809654,
+      "nonfoot_ground_force_substeps": 0,
+      "trajectory_sha256": "cb7550d7cd35085d8cd628befcbf56d06c38ea1b8cc76062f8d49c7b693a29c4",
+      "checkpoint_sha256": "65bb72fa5555a40696f243f27872c5bde574b968887f565050d9f9425f59b6fe"
+    },
+    "combined_squat_and_bent_knee_heads": {
+      "steps": 486,
+      "failure": "root_tilt",
+      "xy_rmse_m": 1.1879984511689414,
+      "joint_rmse_rad": 0.2585247157650843,
+      "nonfoot_ground_force_substeps": 9,
+      "trajectory_sha256": "d3d4e89cb672a9231def70d87808bba3d427b36b88c6907df8185abcbaa7c252",
+      "checkpoint_sha256": "13328155a61ec9738724dbfb8f670243ef456601a31910e3aac967f81a8bbd32"
+    },
+    "nominal_candidate_rmse_m": 0.21335348666419693,
+    "nominal_candidate_trajectory_sha256": "dc236c9f7a4a443be9769ed386e68a708277a016135c46e4764b4509483283a3",
+    "geometry_for_balanced_squat_training_only": {
+      "target_pelvis_min_m": 0.43,
+      "descent_s": 4.4,
+      "frame_count": 544,
+      "max_ankle_pos_error_m": 0.0005415509812186885,
+      "max_ankle_orientation_error_rad": 0.0020646768541964524,
+      "max_joint_step_rad": 0.060671286940395086,
+      "maximum_pelvis_xy_shift_m": 0.09576660907133183,
+      "max_center_of_mass_offset_from_ankle_midpoint_m": 0.10170787683191093,
+      "nonfoot_depth_m": 0.0,
+      "contacts_over_4mm": 0,
+      "minimum_knee_flexion_at_lowest_point_rad": 2.187194278998762,
+      "passes": true,
+      "training_clip": "runs/opt-18h/deep-squat-root-pitch/standing_squat_43cm_44.npz",
+      "training_clip_sha256": "0f5afd69812cd6ec6a0e475a69009d866cd673e31d16439bc8f38ee7e09b0784"
+    },
+    "combined_floor_and_bent_knee_native_references": {
+      "walk1_subject2": {
+        "requested": 13065,
+        "published_steps": 13065,
+        "candidate_steps": 13065,
+        "candidate_trajectory_sha256": "c1be784d0eb9d31f0c1f54682eab832c9b780cf4031768295afa20ba4306c9ef"
+      },
+      "walk2_subject3": {
+        "requested": 11908,
+        "published_steps": 2431,
+        "candidate_steps": 2768,
+        "candidate_trajectory_sha256": "49dc104f7ddf2e9ec5208004438fa0f156478a411519f6fe1bf14c06aaece01d"
+      },
+      "walk3_subject4": {
+        "requested": 12330,
+        "published_steps": 4915,
+        "candidate_steps": 9771,
+        "candidate_trajectory_sha256": "e6508ce393b8b77f98d05228bba7a36b901c4a833a0c060e26e8dd0e821da76d"
+      }
+    },
+    "complete_extra_reference_gate_passed": false,
+    "score_file_sha256": {
+      "crouch-floor-clearance": "43a9a0b9020ad87814ecf4c95a4c3caf3cfa3566a68cb7994fe1539df6040d83",
+      "balanced-squat-residual": "0624fefc7781cece1bb758f386d36bd0873d230b807b5c5a7a0366c273bcedc5",
+      "combined-balanced-squat-walking": "8a159c5abfaff76434c893dcf3dc197ad4beda90ed1be81a9db61086d2481a6e",
+      "diverse-walk": "42a823cf9938939cdfcf2b90431243eb4901fd95762c175ef4e6561208bda71e"
+    }
   }
 }
