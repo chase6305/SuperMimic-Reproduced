@@ -258,12 +258,12 @@ else:
 """
 
 
-def _different_gl_backend_is_loaded() -> bool:
-    context = sys.modules.get("mujoco.rendering.classic.gl_context")
-    if context is None:
-        return False
-    current = getattr(context, "GLContext", None)
-    return getattr(current, "__module__", None) != "mujoco.egl"
+def _needs_fresh_gl_context() -> bool:
+    return (
+        "mujoco.rendering.classic.gl_context" in sys.modules
+        or "OpenGL.platform" in sys.modules
+        or os.environ.get("PYOPENGL_PLATFORM") not in (None, "", "egl")
+    )
 
 
 def _render_with_fresh_context(
@@ -276,7 +276,7 @@ def _render_with_fresh_context(
     start: float,
     width: int,
 ) -> dict:
-    """Render in a child when MuJoCo already selected a different context."""
+    """Render independently of the caller's GL platform and current context."""
     command = [
         sys.executable, "-I", "-c", _FRESH_RENDER_CONTEXT,
         str(Path(__file__).resolve().parents[2]),
@@ -344,7 +344,7 @@ def render_rollout(
         staged_poster, staged_metadata = staged.with_suffix(".png"), staged.with_suffix(".json")
         with cpu_guard(output, limits=ResourceLimits(max_rss_gib=2)):
             renderer = _render_animation
-            if _different_gl_backend_is_loaded():
+            if _needs_fresh_gl_context():
                 renderer = _render_with_fresh_context
             result = renderer(
                 bundle, trajectory, staged, staged_poster, seconds, fps, start_seconds, width

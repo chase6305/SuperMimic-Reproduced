@@ -7,6 +7,7 @@ import signal
 import sys
 from contextlib import contextmanager
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -86,6 +87,22 @@ def test_render_destination_owns_concurrent_attempts_and_preserves_prior_evidenc
     assert sorted(tmp_path.iterdir()) == [target, resources]
 
 
+def test_render_isolates_loaded_gl_platforms_and_explicit_platform_selection(monkeypatch):
+    modules = ("mujoco.rendering.classic.gl_context", "OpenGL.platform")
+    for name in modules:
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.delenv("PYOPENGL_PLATFORM", raising=False)
+    assert not render._needs_fresh_gl_context()
+
+    for name in modules:
+        with monkeypatch.context() as loaded:
+            loaded.setitem(sys.modules, name, ModuleType(name))
+            assert render._needs_fresh_gl_context()
+
+    monkeypatch.setenv("PYOPENGL_PLATFORM", "glx")
+    assert render._needs_fresh_gl_context()
+
+
 @pytest.mark.parametrize("fresh_context", [False, True])
 def test_resource_stop_at_end_leaves_render_unpublished(tmp_path, monkeypatch, fresh_context):
     from supermimic import cpu_resources
@@ -101,7 +118,7 @@ def test_resource_stop_at_end_leaves_render_unpublished(tmp_path, monkeypatch, f
         return {"status": "complete"}
 
     monkeypatch.setattr(cpu_resources, "cpu_guard", stop_on_exit)
-    monkeypatch.setattr(render, "_different_gl_backend_is_loaded", lambda: fresh_context)
+    monkeypatch.setattr(render, "_needs_fresh_gl_context", lambda: fresh_context)
     renderer = "_render_with_fresh_context" if fresh_context else "_render_animation"
     monkeypatch.setattr(render, renderer, create_staged_animation)
     with pytest.raises(RuntimeError, match="resource guard stopped"):
