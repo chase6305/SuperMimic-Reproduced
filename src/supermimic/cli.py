@@ -270,12 +270,23 @@ def main(argv: list[str] | None = None) -> int:
                     result = _build_policy_bundle(args.checkpoint, staged)
             print(json.dumps(result, indent=2))
         elif args.command == "deploy":
+            from supermimic.artifacts import reserve_output_directory
             from supermimic.cpu_resources import cpu_guard
 
-            with cpu_guard(args.output, limits=ResourceLimits(max_rss_gib=2.0)):
+            with (
+                reserve_output_directory(args.output),
+                cpu_guard(args.output, limits=ResourceLimits(max_rss_gib=2.0)),
+            ):
                 from supermimic.deployment.mujoco import deploy
 
-                result = deploy(args.bundle, args.motion, args.output, args.steps, args.viewer)
+                result = deploy(
+                    args.bundle,
+                    args.motion,
+                    args.output,
+                    args.steps,
+                    args.viewer,
+                    _output_reserved=True,
+                )
             print(json.dumps(result, indent=2))
         elif args.command == "render":
             from supermimic.deployment.render import render_rollout

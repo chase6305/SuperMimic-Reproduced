@@ -240,6 +240,44 @@ def test_cli_export_failure_can_retry_without_replacing_the_resource_report(tmp_
     assert report.read_bytes() == complete_report
 
 
+def test_cli_deploy_reserves_output_before_recording_resources(tmp_path, monkeypatch):
+    from supermimic.cli import main
+
+    output = tmp_path / "nested/rollout"
+    resources = output.with_suffix(".resources.json")
+    args = [
+        "deploy", "--bundle", str(tmp_path / "bundle"), "--motion", str(tmp_path / "motion.npz"),
+        "--output", str(output),
+    ]
+
+    def fail_validation(bundle, motion, destination, steps, viewer, *, _output_reserved):
+        assert _output_reserved and destination == output
+        assert tuple(output.iterdir()) == ()
+        raise OSError("validation failed before rollout")
+
+    monkeypatch.setattr(runtime, "deploy", fail_validation)
+    assert main(args) == 2
+    assert not output.exists()
+    initial_report = resources.read_bytes()
+    assert json.loads(initial_report)["status"] == "failed"
+
+    def interrupted_rollout(bundle, motion, destination, steps, viewer, *, _output_reserved):
+        assert _output_reserved and destination == output
+        assert main(args) == 2
+        assert resources.read_bytes() == initial_report
+        (destination / "result.json").write_text('{"status":"aborted","steps":3}')
+        raise OSError("rollout stopped after recording")
+
+    monkeypatch.setattr(runtime, "deploy", interrupted_rollout)
+    assert main(args) == 2
+    result = output / "result.json"
+    assert json.loads(result.read_bytes()) == {"status": "aborted", "steps": 3}
+    completed_report = resources.read_bytes()
+    assert "rollout stopped after recording" in json.loads(completed_report)["error"]
+    assert main(args) == 2
+    assert result.is_file() and resources.read_bytes() == completed_report
+
+
 def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monkeypatch):
     motion = tmp_path / "motion.npz"
     motion.write_bytes(b"selected motion bytes")
@@ -262,8 +300,10 @@ def test_public_deploy_removes_private_motion_when_consumer_fails(tmp_path, monk
     snapshots = []
 
     def fail_after_snapshot(
-        actual_runner, actual_model, pinned_motion, motion_sha256, actual_output, steps, viewer
+        actual_runner, actual_model, pinned_motion, motion_sha256, actual_output, steps, viewer,
+        *, _output_reserved,
     ):
+        assert _output_reserved is False
         assert actual_runner is runner and actual_model is model
         assert motion_sha256 == sha256(motion)
         assert actual_output == output and steps == 4 and viewer is False

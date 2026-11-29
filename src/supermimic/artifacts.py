@@ -70,21 +70,28 @@ def snapshot_file(
 
 
 @contextmanager
-def stage_bundle(output: Path) -> Iterator[Path]:
-    """Reserve a new bundle path and replace it with the complete staged directory."""
+def reserve_output_directory(output: Path) -> Iterator[None]:
+    """Claim a new output path and remove an empty reservation on failure."""
     output.parent.mkdir(parents=True, exist_ok=True)
     output.mkdir()
     try:
-        with tempfile.TemporaryDirectory(
-            prefix=".supermimic-export-", dir=output.parent
-        ) as temporary:
-            staged = Path(temporary) / "bundle"
-            yield staged
-            os.replace(staged, output)
+        yield
     except BaseException:
         with suppress(OSError):
             output.rmdir()
         raise
+
+
+@contextmanager
+def stage_bundle(output: Path) -> Iterator[Path]:
+    """Replace a reserved bundle path with the complete staged directory."""
+    with (
+        reserve_output_directory(output),
+        tempfile.TemporaryDirectory(prefix=".supermimic-export-", dir=output.parent) as temporary,
+    ):
+        staged = Path(temporary) / "bundle"
+        yield staged
+        os.replace(staged, output)
 
 
 def write_json(path: Path | str, value: object) -> None:

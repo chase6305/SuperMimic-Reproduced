@@ -83,7 +83,13 @@ def _record_contact_row(model, data, floor_geoms, foot_sides, batch, row):
 
 
 def deploy(
-    bundle: Path, motion: Path, output: Path, steps: int | None = None, viewer: bool = False
+    bundle: Path,
+    motion: Path,
+    output: Path,
+    steps: int | None = None,
+    viewer: bool = False,
+    *,
+    _output_reserved: bool = False,
 ) -> dict:
     existing = output.expanduser().resolve().parent
     while not existing.exists():
@@ -101,7 +107,16 @@ def deploy(
         validate_motion(motion)
         pinned_motion = Path(temporary) / motion.name
         motion_sha256 = snapshot_file(motion, pinned_motion)
-        return _deploy(runner, model, pinned_motion, motion_sha256, output, steps, viewer)
+        return _deploy(
+            runner,
+            model,
+            pinned_motion,
+            motion_sha256,
+            output,
+            steps,
+            viewer,
+            _output_reserved=_output_reserved,
+        )
 
 
 def _deploy(
@@ -112,6 +127,8 @@ def _deploy(
     output: Path,
     steps: int | None,
     viewer: bool,
+    *,
+    _output_reserved: bool = False,
 ) -> dict:
     c = runner.contract
     reference = MotionReference(motion, runner.default_q)
@@ -157,7 +174,11 @@ def _deploy(
     initial_state_bytes = state_width * float64_bytes
     if initial_state_bytes + requested * per_step_bytes > 512 * 1024**2:
         raise ValueError("Trajectory exceeds the 512 MiB recording budget")
-    output.mkdir(parents=True, exist_ok=False)
+    if _output_reserved:
+        if any(output.iterdir()):
+            raise FileExistsError(output)
+    else:
+        output.mkdir(parents=True, exist_ok=False)
     record = {
         "status": "running",
         "backend": "mujoco_cpu",
