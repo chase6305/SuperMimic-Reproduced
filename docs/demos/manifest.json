@@ -616,7 +616,33 @@
             "plan_sha256": "caeb95802744808836e909d94834eaa692815dad5b20707ae877d20d3fc7812f",
             "result_sha256": "db068c23ca4a591bb1997d4a4fb4b7c1a61d12daf4d1d92f8cb919e7da57437b"
           }
-        ]
+        ],
+        "separate_32_paired_original_comparison": {
+          "proof_sha256": "556016a4ceba05fbbd0d667c16ba5aed591680309b256288e32a18ac57c87bef",
+          "predeclared_reset_suite_sha256": "caeb95802744808836e909d94834eaa692815dad5b20707ae877d20d3fc7812f",
+          "original_bundle_contract_sha256": "8d266a6e14b3bcdafcd8990602d1201092b187e0746a349e88a616522f59f522",
+          "recovery_bundle_contract_sha256": "5c918cccfc80b85e1e272032775c38350b8ca6e3bf1b2a4a97afa6628de04d2a",
+          "earlier_recovery_score_source_sha256": "db068c23ca4a591bb1997d4a4fb4b7c1a61d12daf4d1d92f8cb919e7da57437b",
+          "original": {
+            "completed": 32,
+            "all_controls": 32,
+            "nonfoot_substeps": 0,
+            "median_last5s_xy_rmse_m": 0.08493087207322261,
+            "worst_last5s_xy_rmse_m": 0.29176280896593004
+          },
+          "released_recovery": {
+            "completed": 32,
+            "all_controls": 32,
+            "nonfoot_substeps": 0,
+            "median_last5s_xy_rmse_m": 0.07152466602428365,
+            "worst_last5s_xy_rmse_m": 0.23388535916746936
+          },
+          "paired_cases": 32,
+          "median_paired_error_change_m": -0.016484976742200983,
+          "recovery_better": 22,
+          "recovery_worse": 10,
+          "recovery_equal": 0
+        }
       }
     }
   },
