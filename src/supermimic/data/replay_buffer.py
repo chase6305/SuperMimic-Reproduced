@@ -166,13 +166,14 @@ class ReplayBuffer:
         if not 0 <= reset_start_fraction <= 1:
             raise ValueError("Reset start fraction must be within [0, 1]")
         mask = self.valid & ~self.terminal
-        dist_to_ptr = (self.ptr[:, None] - self._time_indices - 1) % self.T
-        mask &= (
-            dist_to_ptr < self.T - hist - 1
-        )  # keep history rows from being overwritten underneath
+        # Exclude starts whose history reaches the write pointer. Release
+        # the full-buffer distance before drawing from the mask.
+        mask &= ((self.ptr[:, None] - 1) - self._time_indices).remainder_(self.T) < (
+            self.T - hist - 1
+        )
         reset_count = int(n * reset_start_fraction)
-        reset_mask = mask & self.ep_start
-        if reset_count and reset_mask.any():
+        reset_mask = mask & self.ep_start if reset_count else None
+        if reset_mask is not None and reset_mask.any():
             e, t = self._sample_from_mask(reset_mask, reset_count)
             if reset_count < n:
                 rest_e, rest_t = self._sample_from_mask(mask, n - reset_count)
@@ -182,7 +183,8 @@ class ReplayBuffer:
         offs = torch.arange(hist, device=self.device) - (hist - 1)  # -(hist-1) .. 0
         tt = (t[None, :] + offs[:, None]) % self.T  # (hist, n)
         ee = e[None, :].expand(hist, n)
-        same_ep = (self.ep_id[ee, tt] == self.ep_id[e, t][None, :]) & self.valid[ee, tt]
+        episode = self.ep_id[e, t][None, :]
+        same_ep = (self.ep_id[ee, tt] == episode) & self.valid[ee, tt]
         # Backfill: for rows outside the episode, use the first in-episode row of the window.
         first_ok = same_ep.float().argmax(
             dim=0
@@ -194,13 +196,12 @@ class ReplayBuffer:
         # Actions preceding each history state: a at row-1 if same episode else 0.
         tprev = (tt_fixed - 1) % self.T
         prev_ok = (
-            (self.ep_id[ee, tprev] == self.ep_id[e, t][None, :])
+            (self.ep_id[ee, tprev] == episode)
             & self.valid[ee, tprev]
             & ~self.ep_start[ee, tt_fixed]
         )
-        hist_actions = torch.where(
-            prev_ok[..., None], self.a[ee, tprev], torch.zeros_like(self.a[ee, tprev])
-        )
+        previous_actions = self.a[ee, tprev]
+        hist_actions = torch.where(prev_ok[..., None], previous_actions, 0.0)
         return StartBatch(
             state=self.s[e, t],
             xi=self.xi[e, t],

@@ -99,6 +99,30 @@ def test_reset_curriculum_samples_real_reset_rows_with_correct_history():
     assert buffer.sample_starts(20, 10, reset_start_fraction=1.0).state.shape == (20, 71)
 
 
+def test_history_starts_keep_ring_order_and_backfill_invalid_rows(monkeypatch):
+    buffer = ReplayBuffer(2, 6, 1, 1, 1, "cpu")
+    pointers = torch.tensor([1, 4])
+    buffer.ptr[:] = pointers
+    buffer.valid[:] = True
+    buffer.valid[1, 2] = False
+    buffer.terminal[0, 4] = True
+    buffer.s[:, :, 0] = torch.arange(12).reshape(2, 6)
+    expected_mask = torch.tensor(
+        [[True, False, False, False, False, True], [False, True, False, True, False, False]]
+    )
+
+    def sample(mask, count):
+        assert count == 2
+        assert torch.equal(mask, expected_mask)
+        return torch.tensor([0, 1]), torch.tensor([0, 3])
+
+    monkeypatch.setattr(buffer, "_sample_from_mask", sample)
+    for _ in range(2):
+        batch = buffer.sample_starts(2, 2)
+        assert batch.hist_states[..., 0].tolist() == [[5.0, 9.0], [0.0, 9.0]]
+        assert torch.equal(buffer.ptr, pointers)
+
+
 def test_window_mask_keeps_ring_chronology_and_terminal_targets():
     buffer = ReplayBuffer(2, 11, 1, 1, 1, "cpu")
     buffer.valid[:] = True
